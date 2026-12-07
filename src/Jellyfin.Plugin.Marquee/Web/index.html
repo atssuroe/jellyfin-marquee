@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0A0A">
+<meta name="robots" content="noindex">
+<title>Now Showing · Marquee</title>
+<link rel="preload" href="fonts/limelight-400.woff2?v=__VERSION__" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="marquee.css?v=__VERSION__">
+<script id="marquee-config" type="application/json">__CONFIG__</script>
+</head>
+<body>
+<div id="stage" class="stage s-connecting">
+  <div class="velvet" aria-hidden="true"></div>
+  <div class="backdrop" aria-hidden="true"><img alt="" decoding="async"><img alt="" decoding="async"></div>
+
+  <div id="drift" class="drift">
+    <!-- Header plate: "NOW SHOWING" / "NOW PAUSED" / "INTERMISSION" / "OUT OF ORDER". -->
+    <header id="plate" class="plate">
+      <div class="plate-bulbs bulbs" aria-hidden="true"></div>
+      <h1 class="plate-text"><span class="ht ht-a">NOW SHOWING</span><span class="ht ht-b" aria-hidden="true"></span></h1>
+    </header>
+
+    <!-- Gold frame with the bulb rail. In Lobby mode the plate and info board move inside it. -->
+    <div id="frame" class="frame">
+      <div class="rail" aria-hidden="true"><div class="frame-bulbs bulbs"></div></div>
+      <i class="fan tl" aria-hidden="true"></i><i class="fan tr" aria-hidden="true"></i>
+      <i class="fan br" aria-hidden="true"></i><i class="fan bl" aria-hidden="true"></i>
+      <div id="frameInner" class="frame-inner">
+        <div id="posterWindow" class="poster-window">
+          <div class="curtain" aria-hidden="true"><div class="drape left"></div><div class="drape right"></div><div class="valance"></div></div>
+          <div class="placeholder" aria-hidden="true"><div class="ph-card"><span class="ph-small">Feature</span><span class="ph-big">Presentation</span></div></div>
+          <img class="poster p-a" alt="" decoding="async">
+          <img class="poster p-b" alt="" decoding="async">
+          <div class="coming-soon-tag" aria-hidden="true">Coming Soon</div>
+          <div class="progress" aria-hidden="true"><div class="progress-bar"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- What, which episode, chips, then who and where. -->
+    <section id="info" class="info" aria-live="polite" aria-atomic="true">
+      <div class="info-main">
+        <h2 class="title l-title"><span class="title-text"></span><span class="year"></span></h2>
+        <p class="l-episode"></p>
+        <p class="l-eptitle"></p>
+      </div>
+      <div class="l-chips chips"></div>
+      <div class="l-footer footer"><span class="who"></span><span class="where"></span></div>
+    </section>
+  </div>
+
+  <div class="pip" aria-hidden="true"><i></i>reconnecting</div>
+  <div class="dim" aria-hidden="true"></div>
+</div>
+<script src="marquee.js?v=__VERSION__"></script>
+</body>
+</html>

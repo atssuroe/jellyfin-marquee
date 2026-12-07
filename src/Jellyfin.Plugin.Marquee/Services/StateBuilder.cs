@@ -1,0 +1,356 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Threading.Tasks;
+using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Enums;
+using Jellyfin.Plugin.Marquee.Configuration;
+using Jellyfin.Plugin.Marquee.Model;
+using Jellyfin.Plugin.Marquee.Selection;
+using MediaBrowser.Controller;
+using MediaBrowser.Controller.Drawing;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.TV;
+using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Session;
+using MediaBrowser.Model.Drawing;
+using MediaBrowser.Model.Entities;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Plugin.Marquee.Services;
+
+/// <summary>Turns a Jellyfin session into the display's <see cref="NowPlayingState"/>, and renders its images.</summary>
+public sealed class StateBuilder
+{
+    private const string TmdbKey = "Tmdb";
+
+    private readonly ILibraryManager _libraryManager;
+    private readonly IImageProcessor _imageProcessor;
+    private readonly IServerApplicationHost _host;
+    private readonly TmdbClient _tmdb;
+    private readonly ILogger<StateBuilder> _logger;
+
+    public StateBuilder(
+        ILibraryManager libraryManager,
+        IImageProcessor imageProcessor,
+        IServerApplicationHost host,
+        TmdbClient tmdb,
+        ILogger<StateBuilder> logger)
+    {
+        _libraryManager = libraryManager;
+        _imageProcessor = imageProcessor;
+        _host = host;
+        _tmdb = tmdb;
+        _logger = logger;
+    }
+
+    /// <summary>Gets the server's friendly name (Dashboard, General), or the host name.</summary>
+    public string ServerName => string.IsNullOrWhiteSpace(_host.FriendlyName) ? Environment.MachineName : _host.FriendlyName;
+
+    /// <summary>Builds the playing or paused state for a session. Image ids it references are added to <paramref name="imageIds"/>.</summary>
+    public NowPlayingState BuildPlaying(SessionSnapshot snapshot, SessionInfo session, PluginConfiguration config, ISet<Guid> imageIds)
+    {
+        var item = session.FullNowPlayingItem ?? _libraryManager.GetItemById(snapshot.ItemId);
+        var dto = session.NowPlayingItem;
+        var kind = item?.GetBaseItemKind() ?? dto?.Type ?? BaseItemKind.Video;
+        var episode = item as Episode;
+
+        var runtimeTicks = item?.RunTimeTicks ?? dto?.RunTimeTicks;
+        var positionTicks = session.PlayState?.PositionTicks;
+
+        string? title = episode is not null
+            ? FirstNonEmpty(episode.SeriesName, episode.Series?.Name)
+            : FirstNonEmpty(item?.Name, dto?.Name);
+        if (episode is not null && title is null)
+        {
+            title = FirstNonEmpty(dto?.SeriesName, episode.Name);
+        }
+
+        title ??= FileTitle(item?.Path ?? dto?.Path) ?? "Feature Presentation";
+
+        var (posterUrl, backdropUrl) = item is null ? (null, null) : ResolveImages(item, config, imageIds);
+
+        return new NowPlayingState
+        {
+            State = snapshot.IsPaused ? "paused" : "playing",
+            Server = ServerName,
+            User = config.HideUser ? null : NullIfEmpty(snapshot.UserName),
+            Type = kind.ToString(),
+            ItemKey = snapshot.ItemId.ToString("N", CultureInfo.InvariantCulture),
+            GroupKey = (episode?.SeriesId is { } seriesId && seriesId != Guid.Empty ? seriesId : snapshot.ItemId).ToString("N", CultureInfo.InvariantCulture),
+            Title = title,
+            Year = kind == BaseItemKind.Movie && config.ShowYear ? item?.ProductionYear ?? dto?.ProductionYear : null,
+            Season = episode?.ParentIndexNumber ?? (kind == BaseItemKind.Episode ? dto?.ParentIndexNumber : null),
+            Episode = episode?.IndexNumber ?? (kind == BaseItemKind.Episode ? dto?.IndexNumber : null),
+            EpisodeEnd = episode?.IndexNumberEnd,
+            EpisodeTitle = kind == BaseItemKind.Episode ? NullIfEmpty(episode?.Name ?? dto?.Name) : null,
+            RuntimeMinutes = TicksToMinutes(runtimeTicks),
+            PositionMinutes = TicksToMinutes(positionTicks, allowZero: true),
+            Progress = Progress(positionTicks, runtimeTicks),
+            TmdbScore = item is not null && kind is BaseItemKind.Movie or BaseItemKind.Episode ? Score(item, episode, config) : null,
+            PosterUrl = posterUrl,
+            BackdropUrl = config.BlurredBackdrop ? backdropUrl : null,
+        };
+    }
+
+    /// <summary>The Intermission state.</summary>
+    public NowPlayingState BuildIntermission(PluginConfiguration config, IReadOnlyList<ComingSoonItem>? comingSoon) => new()
+    {
+        State = "intermission",
+        Server = ServerName,
+        ComingSoon = config.IntermissionContent == IntermissionContent.ComingSoon && comingSoon is { Count: > 0 } ? comingSoon : null,
+    };
+
+    /// <summary>Recently added movies and series with a poster, newest first.</summary>
+    public IReadOnlyList<ComingSoonItem> BuildComingSoon(ISet<Guid> imageIds)
+    {
+        var result = new List<ComingSoonItem>();
+        try
+        {
+            var items = _libraryManager.GetItemList(new InternalItemsQuery
+            {
+                IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Series],
+                Recursive = true,
+                OrderBy = [(ItemSortBy.DateCreated, SortOrder.Descending)],
+                ImageTypes = [ImageType.Primary],
+                Limit = 12,
+            });
+
+            foreach (var item in items)
+            {
+                var info = item.GetImageInfo(ImageType.Primary, 0);
+                if (info is null || string.IsNullOrEmpty(item.Name))
+                {
+                    continue;
+                }
+
+                imageIds.Add(item.Id);
+                result.Add(new ComingSoonItem(item.Name, item.ProductionYear, ImageUrl("poster", item, ImageType.Primary, info)));
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Marquee could not list recently added items for Coming Soon");
+        }
+
+        return result;
+    }
+
+    /// <summary>Resizes (and for backdrops blurs) an item's image through Jellyfin's image cache.</summary>
+    public async Task<(string Path, string MimeType)?> RenderImageAsync(Guid itemId, ImageType type, int maxHeight, int? blur, bool acceptsWebp)
+    {
+        var item = _libraryManager.GetItemById(itemId);
+        var info = item?.GetImageInfo(type, 0);
+        if (item is null || info is null || !info.IsLocalFile)
+        {
+            return null;
+        }
+
+        var options = new ImageProcessingOptions
+        {
+            Item = item,
+            ItemId = item.Id,
+            Image = info,
+            ImageIndex = 0,
+            MaxHeight = maxHeight,
+            Quality = 90,
+            Blur = blur,
+            SupportedOutputFormats = acceptsWebp ? [ImageFormat.Webp, ImageFormat.Jpg] : [ImageFormat.Jpg],
+        };
+
+        var (path, mimeType, _) = await _imageProcessor.ProcessImage(options).ConfigureAwait(false);
+        return string.IsNullOrEmpty(path) ? null : (path, string.IsNullOrEmpty(mimeType) ? "image/jpeg" : mimeType);
+    }
+
+    /// <summary>Runtime ticks to whole minutes (÷ 600,000,000).</summary>
+    internal static int? TicksToMinutes(long? ticks, bool allowZero = false)
+    {
+        if (ticks is not { } t || t < 0)
+        {
+            return null;
+        }
+
+        var minutes = (int)Math.Round(t / 600_000_000d, MidpointRounding.AwayFromZero);
+        return minutes == 0 && !allowZero ? null : minutes;
+    }
+
+    /// <summary>Played fraction, rounded to half a percent.</summary>
+    internal static double? Progress(long? position, long? runtime)
+    {
+        if (position is not { } p || runtime is not { } r || r <= 0)
+        {
+            return null;
+        }
+
+        return Math.Round(Math.Clamp((double)p / r, 0, 1) * 200) / 200;
+    }
+
+    private static string? FileTitle(string? path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            return NullIfEmpty(Path.GetFileNameWithoutExtension(path));
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private static string? FirstNonEmpty(params string?[] values)
+    {
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+        }
+
+        return null;
+    }
+
+    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private static string? TmdbId(BaseItem? item) =>
+        item?.ProviderIds is { } ids && ids.TryGetValue(TmdbKey, out var id) && !string.IsNullOrWhiteSpace(id) ? id : null;
+
+    private static double? Round(double? score) => score is > 0 and <= 10 ? Math.Round(score.Value, 1) : null;
+
+    private double? Score(BaseItem item, Episode? episode, PluginConfiguration config)
+    {
+        var series = episode?.Series;
+
+        // Jellyfin's rating counts as the TMDB score when the item is matched to TMDB.
+        var hasTmdb = TmdbId(item) is not null || TmdbId(series) is not null;
+        var jellyfin = hasTmdb ? Round(item.CommunityRating) : null;
+
+        if (config.ScoreSource == ScoreSource.JellyfinOnly || string.IsNullOrWhiteSpace(config.TmdbApiKey))
+        {
+            return jellyfin;
+        }
+
+        if (config.ScoreSource == ScoreSource.JellyfinThenTmdb && jellyfin is not null)
+        {
+            return jellyfin;
+        }
+
+        var live = LiveScore(item, episode, series, config);
+        return config.ScoreSource == ScoreSource.TmdbFirst ? live ?? jellyfin : jellyfin ?? live;
+    }
+
+    private double? LiveScore(BaseItem item, Episode? episode, BaseItem? series, PluginConfiguration config)
+    {
+        if (episode is null)
+        {
+            var movieId = TmdbId(item);
+            return movieId is not null && _tmdb.TryGet(TmdbClient.MoviePath(movieId), config.TmdbApiKey, out var movie) ? Round(movie?.Average) : null;
+        }
+
+        var seriesId = TmdbId(series);
+        if (seriesId is null || episode.ParentIndexNumber is not { } season || episode.IndexNumber is not { } number)
+        {
+            return null;
+        }
+
+        if (!_tmdb.TryGet(TmdbClient.EpisodePath(seriesId, season, number), config.TmdbApiKey, out var rating))
+        {
+            return null;
+        }
+
+        // Too few votes on the episode: the series' score says more.
+        if (config.EpisodeMinVotes > 0 && (rating is null || rating.Votes < config.EpisodeMinVotes))
+        {
+            return _tmdb.TryGet(TmdbClient.SeriesPath(seriesId), config.TmdbApiKey, out var seriesRating)
+                ? Round(seriesRating?.Average) ?? Round(rating?.Average)
+                : Round(rating?.Average);
+        }
+
+        return Round(rating?.Average);
+    }
+
+    private (string? Poster, string? Backdrop) ResolveImages(BaseItem item, PluginConfiguration config, ISet<Guid> imageIds)
+    {
+        var candidates = new List<(BaseItem? Owner, ImageType Type)>();
+        BaseItem backdropOwner = item;
+
+        if (item is Episode episode)
+        {
+            var series = episode.Series;
+            var season = episode.Season;
+            if (config.PreferSeasonPosters)
+            {
+                candidates.Add((season, ImageType.Primary));
+            }
+
+            candidates.Add((series, ImageType.Primary));
+            if (!config.PreferSeasonPosters)
+            {
+                candidates.Add((season, ImageType.Primary));
+            }
+
+            candidates.Add((series, ImageType.Thumb));
+            candidates.Add((series, ImageType.Backdrop));
+            candidates.Add((episode, ImageType.Primary));
+            if (series is not null && series.GetImageInfo(ImageType.Backdrop, 0) is not null)
+            {
+                backdropOwner = series;
+            }
+        }
+        else
+        {
+            candidates.Add((item, ImageType.Primary));
+            candidates.Add((item, ImageType.Thumb));
+            candidates.Add((item, ImageType.Backdrop));
+        }
+
+        string? poster = null;
+        foreach (var (owner, type) in candidates)
+        {
+            var info = owner?.GetImageInfo(type, 0);
+            if (owner is null || info is null || !info.IsLocalFile)
+            {
+                continue;
+            }
+
+            imageIds.Add(owner.Id);
+            poster = ImageUrl("poster", owner, type, info);
+            break;
+        }
+
+        string? backdrop = null;
+        var backdropInfo = backdropOwner.GetImageInfo(ImageType.Backdrop, 0);
+        if (backdropInfo is { IsLocalFile: true })
+        {
+            imageIds.Add(backdropOwner.Id);
+            backdrop = ImageUrl("backdrop", backdropOwner, ImageType.Backdrop, backdropInfo);
+        }
+
+        return (poster, backdrop);
+    }
+
+    private string ImageUrl(string route, BaseItem owner, ImageType type, ItemImageInfo info)
+    {
+        string tag;
+        try
+        {
+            tag = _imageProcessor.GetImageCacheTag(owner, info);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Marquee: no cache tag for {Item}", owner.Id);
+            tag = info.DateModified.Ticks.ToString("x", CultureInfo.InvariantCulture);
+        }
+
+        var id = owner.Id.ToString("N", CultureInfo.InvariantCulture);
+        return route == "backdrop"
+            ? $"api/backdrop/{id}?tag={Uri.EscapeDataString(tag)}"
+            : $"api/poster/{id}?type={type}&tag={Uri.EscapeDataString(tag)}";
+    }
+}

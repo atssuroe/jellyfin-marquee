@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Jellyfin.Plugin.Marquee/Jellyfin.Plugin.Marquee.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Jellyfin.Plugin.Marquee.Tests/Jellyfin.Plugin.Marquee.Tests.csproj" />
+  </Folder>
+</Solution>

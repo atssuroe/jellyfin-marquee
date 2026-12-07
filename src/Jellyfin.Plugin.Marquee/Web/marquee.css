@@ -1,0 +1,241 @@
+/* Marquee: a 1930s-50s movie palace for whatever is playing.
+   Sizes are written in design pixels at 1080p (landscape) or on a 1080 x 1920 panel (lobby) and scaled with --u,
+   which marquee.js sets from the real screen. Only opacity, transform and filter are animated. */
+
+@font-face { font-family: "Limelight"; src: url("fonts/limelight-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Playfair Display"; src: url("fonts/playfair-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Playfair Display"; src: url("fonts/playfair-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Oswald"; src: url("fonts/oswald-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Oswald"; src: url("fonts/oswald-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+
+:root {
+  --velvet-black: #0E0A0A;
+  --velvet-red: #5A0F14;
+  --marquee-red: #8E1B1F;
+  --gold-hi: #F6E27A;
+  --gold-mid: #D4A437;
+  --gold-lo: #8A6416;
+  --bulb-on: #FFF3C4;
+  --bulb-glow: #FFB547;
+  --bulb-off: #4A3A26;
+  --ivory: #F4EAD5;
+  --muted: #B9A98A;
+  --score-green: #6FCF7F;
+  --score-amber: #F2B84B;
+  --score-red: #E0605A;
+  --gold-trim: linear-gradient(135deg, var(--gold-hi) 0%, var(--gold-mid) 38%, var(--gold-lo) 72%, var(--gold-mid) 100%);
+}
+
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--velvet-black); }
+body { color: var(--ivory); font-family: "Oswald", "Arial Narrow", sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+body.hide-cursor, body.hide-cursor * { cursor: none !important; }
+
+/* ---------- Stage ---------- */
+
+.stage {
+  --u: 1px; --step: 120ms; --t1: 18px; --rail: 44px; --t2: 4px; --bulb: 22px;
+  position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0;
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, var(--velvet-red) 0%, #33080b 48%, var(--velvet-black) 88%);
+}
+.velvet { position: absolute; inset: 0; pointer-events: none; opacity: 0.06; background-image: var(--noise, none); background-size: 256px 256px; }
+.backdrop { position: absolute; inset: 0; pointer-events: none; }
+.backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
+.backdrop img.on { opacity: 0.25; }
+.drift { position: absolute; inset: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform 4s ease-in-out; }
+
+/* ---------- Header plate ---------- */
+
+.plate {
+  position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #a8262b 0%, var(--marquee-red) 42%, #69131a 100%);
+  border: calc(6 * var(--u)) solid var(--gold-mid);
+  border-image: var(--gold-trim) 1;
+  box-shadow: 0 calc(10 * var(--u)) calc(34 * var(--u)) rgba(0, 0, 0, 0.55), inset 0 0 calc(40 * var(--u)) rgba(0, 0, 0, 0.35);
+}
+.landscape .plate { padding-top: calc(36 * var(--u)); }
+.lobby .plate { border-width: 0 0 calc(4 * var(--u)) 0; box-shadow: inset 0 calc(-20 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.3); }
+.lobby .plate-bulbs { display: none; }
+.plate-text {
+  position: relative; margin: 0; font-family: "Limelight", "Georgia", serif; font-weight: 400;
+  font-size: calc(72 * var(--u)); line-height: 1; letter-spacing: 0.08em; color: var(--gold-mid);
+  text-shadow: 0 -1px 0 var(--gold-hi), 0 calc(3 * var(--u)) 0 rgba(60, 10, 10, 0.8);
+  white-space: nowrap;
+}
+.compact .plate-text { font-size: 40px; }
+.ht { display: block; transition: opacity 300ms ease; }
+.ht-b { position: absolute; left: 0; right: 0; top: 0; text-align: center; }
+.ht.off { opacity: 0; }
+
+/* ---------- Gold frame and bulb rail ---------- */
+
+.frame {
+  position: absolute; box-sizing: border-box; border-radius: calc(3 * var(--u));
+  background: var(--gold-trim);
+  box-shadow: inset 1px 1px 0 rgba(255, 250, 220, 0.6), inset -1px -1px 0 rgba(40, 20, 0, 0.5), 0 calc(14 * var(--u)) calc(48 * var(--u)) rgba(0, 0, 0, 0.65);
+}
+.rail {
+  position: absolute; inset: var(--t1);
+  background: radial-gradient(ellipse at 50% 50%, #2c1414 0%, #170b0b 100%);
+  box-shadow: inset 0 0 calc(12 * var(--u)) rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(60, 35, 5, 0.9);
+}
+.frame-inner {
+  position: absolute; inset: calc(var(--t1) + var(--rail)); box-sizing: border-box; overflow: hidden;
+  border: var(--t2) solid var(--gold-lo);
+  box-shadow: 0 0 0 1px rgba(246, 226, 122, 0.55), inset 0 0 calc(24 * var(--u)) rgba(0, 0, 0, 0.6);
+  background: radial-gradient(ellipse 80% 70% at 50% 45%, #4a0d12 0%, #22070a 60%, var(--velvet-black) 100%);
+}
+.fan { position: absolute; width: calc(var(--t1) * 2.6); height: calc(var(--t1) * 2.6); pointer-events: none; z-index: 2;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23F6E27A' stroke-width='1.3'%3E%3Cpath d='M2 2 L38 2 A36 36 0 0 1 2 38 Z' fill='%23D4A437' stroke='%238A6416'/%3E%3Cpath d='M2 2 L36 12'/%3E%3Cpath d='M2 2 L31 22'/%3E%3Cpath d='M2 2 L22 31'/%3E%3Cpath d='M2 2 L12 36'/%3E%3Cpath d='M2 2 L26 2 A24 24 0 0 1 2 26' stroke='%238A6416'/%3E%3Ccircle cx='5' cy='5' r='2.5' fill='%23F6E27A' stroke='none'/%3E%3C/g%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); }
+.fan.tl { left: 0; top: 0; }
+.fan.tr { right: 0; top: 0; transform: scaleX(-1); }
+.fan.br { right: 0; bottom: 0; transform: scale(-1, -1); }
+.fan.bl { left: 0; bottom: 0; transform: scaleY(-1); }
+
+/* ---------- Bulbs ----------
+   A bulb is an unlit socket; its ::after is the lit glass and halo. Only the ::after's opacity animates.
+   The chase is one CSS animation: every third bulb lit, stepping one bulb per --step, clockwise. Each bulb's
+   phase comes from --k (clockwise) or --r (reverse), set by marquee.js. */
+
+.bulbs { position: absolute; inset: 0; }
+.bulb {
+  position: absolute; width: var(--bulb); height: var(--bulb); margin: calc(var(--bulb) / -2) 0 0 calc(var(--bulb) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #75603f 0%, var(--bulb-off) 50%, #261c12 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.28), 0 0 0 calc(2 * var(--u)) rgba(0, 0, 0, 0.35);
+}
+.bulb::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle at 40% 35%, #fffdf3 0%, var(--bulb-on) 32%, var(--bulb-glow) 100%);
+  box-shadow: 0 0 calc(12 * var(--u)) calc(3 * var(--u)) rgba(255, 181, 71, 0.75);
+}
+
+@keyframes chase { 0% { opacity: 1; } 33.333% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes breathe { from { opacity: 0.6; } to { opacity: 1; } }
+@keyframes shimmer { 0%, 100% { opacity: 0.28; } 50% { opacity: 0.48; } }
+@keyframes flicker { 0% { opacity: 0.9; } 7% { opacity: 0.15; } 9% { opacity: 0.85; } 31% { opacity: 0.8; } 33% { opacity: 0.1; } 36% { opacity: 0.7; } 38% { opacity: 0; } 61% { opacity: 0.9; } 74% { opacity: 0.2; } 76% { opacity: 0.95; } 100% { opacity: 0.9; } }
+@keyframes flash { 0%, 50% { opacity: 1; } 25%, 75%, 100% { opacity: 0.1; } }
+
+.s-connecting .bulb::after { opacity: 0.3; }
+.s-playing .bulb::after { animation: chase calc(var(--step) * 3) steps(1, end) infinite; animation-delay: calc(var(--k) * var(--step) * -1); }
+.s-stopping .bulb::after { animation: chase calc(var(--step) * 3) steps(1, end) infinite; animation-delay: calc(var(--r) * var(--step) * -1); }
+.s-paused .bulb::after { animation: breathe 1.2s ease-in-out infinite alternate; }
+.s-intermission .bulb::after { animation: shimmer 8s ease-in-out infinite; animation-delay: calc(var(--w) * -8s); }
+.s-error .bulb::after { opacity: 0; animation: none; }
+.s-error .bulb.corner::after { animation: flicker 3.7s steps(1, end) infinite; animation-delay: calc(var(--w) * -11s); }
+.stage.flash .bulb::after { animation: flash 640ms steps(1, end) 1 !important; }
+.bulbs-off .bulb::after, .bulbs-off.flash .bulb::after { animation: none !important; opacity: 0 !important; }
+
+/* ---------- Poster window ---------- */
+
+.poster-window { position: absolute; left: 0; top: 0; overflow: hidden; background: #140b0b; box-shadow: 0 0 0 calc(2 * var(--u)) var(--gold-lo), 0 calc(6 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.6); }
+.landscape .poster-window { width: 100%; height: 100%; box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--gold-lo); }
+.poster-window::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background: radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, 0.38) 100%);
+  box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--gold-lo); }
+.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 700ms ease, filter 300ms ease; z-index: 2; }
+.poster.on { opacity: 1; }
+.s-paused .poster { filter: brightness(0.85); }
+.fading .poster, .fading .info, .fading .backdrop img { opacity: 0 !important; transition: opacity 600ms ease 700ms; }
+
+.placeholder, .curtain, .coming-soon-tag { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms ease; }
+.v-placeholder .placeholder, .v-curtain .curtain { opacity: 1; }
+.v-coming .coming-soon-tag { opacity: 1; }
+
+.placeholder { display: flex; align-items: center; justify-content: center; z-index: 1;
+  background: radial-gradient(ellipse at 50% 40%, #7a171c 0%, #3d0a0e 70%, #1d0607 100%); }
+.ph-card { width: 72%; aspect-ratio: 2 / 3; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%;
+  border: calc(6 * var(--u)) double var(--gold-mid); outline: calc(2 * var(--u)) solid var(--gold-lo); outline-offset: calc(8 * var(--u));
+  color: var(--gold-mid); text-shadow: 0 -1px 0 var(--gold-hi), 0 2px 0 var(--gold-lo); text-align: center; }
+.ph-small { font-family: "Oswald", sans-serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.4em; font-size: calc(30 * var(--u)); color: var(--ivory); text-shadow: none; }
+.ph-big { font-family: "Limelight", serif; font-size: calc(52 * var(--u)); line-height: 1.1; }
+
+/* The intermission curtain: pleated velvet drapes under a gold-fringed valance. */
+.curtain { z-index: 1; background: #1a0506; }
+.drape { position: absolute; top: 0; bottom: 0; width: 54%;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.45) 100%),
+    repeating-linear-gradient(90deg, #4a0a0f 0, #8e1b1f 4%, #b1282d 6%, #6b1217 9%, #3b070b 12%); }
+.drape.left { left: 0; border-radius: 0 0 40% 0 / 0 0 6% 0; }
+.drape.right { right: 0; border-radius: 0 0 0 40% / 0 0 0 6%; }
+.valance { position: absolute; left: 0; right: 0; top: 0; height: 13%; z-index: 2;
+  background:
+    radial-gradient(ellipse 50% 100% at 50% 0, #a8262b 0%, #6f1218 100%) 0 0 / 25% 100%;
+  border-bottom: calc(10 * var(--u)) solid var(--gold-mid);
+  box-shadow: 0 calc(3 * var(--u)) 0 var(--gold-lo), 0 calc(14 * var(--u)) calc(20 * var(--u)) rgba(0, 0, 0, 0.6); }
+
+.coming-soon-tag { inset: auto 0 6% 0; z-index: 4; text-align: center; font-family: "Oswald", sans-serif; font-weight: 500; text-transform: uppercase;
+  font-size: calc(30 * var(--u)); letter-spacing: 0.3em; padding: calc(10 * var(--u)) 0; color: var(--gold-hi);
+  background: linear-gradient(90deg, rgba(142, 27, 31, 0) 0%, rgba(142, 27, 31, 0.95) 18%, rgba(142, 27, 31, 0.95) 82%, rgba(142, 27, 31, 0) 100%);
+  border-top: 1px solid var(--gold-mid); border-bottom: 1px solid var(--gold-mid); }
+
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: calc(3 * var(--u)); min-height: 2px; background: rgba(0, 0, 0, 0.55); z-index: 4; opacity: 0; transition: opacity 400ms ease; }
+.show-progress .progress { opacity: 1; }
+.progress-bar { width: 100%; height: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi)); transition: transform 1s linear; }
+
+/* ---------- Info panel ---------- */
+
+.info { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; transition: opacity 400ms ease; }
+.info p { margin: 0; }
+.info :empty { display: none; }
+.title { margin: 0; font-family: "Playfair Display", "Georgia", serif; font-weight: 700; font-size: calc(56 * var(--u)); line-height: 1.12; color: var(--gold-mid); text-shadow: 0 2px 0 var(--gold-lo);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.year { margin-left: 0.3em; font-size: 0.72em; color: var(--muted); text-shadow: none; }
+.l-episode, .l-eptitle { font-family: "Playfair Display", "Georgia", serif; font-style: italic; font-weight: 400; font-size: calc(34 * var(--u)); line-height: 1.3; color: var(--ivory); }
+.l-episode { margin-top: calc(20 * var(--u)) !important; color: var(--muted); }
+.l-eptitle { margin-top: calc(6 * var(--u)) !important; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: calc(14 * var(--u)); margin-top: calc(32 * var(--u)); }
+.chip { font-family: "Oswald", sans-serif; font-weight: 500; font-size: calc(24 * var(--u)); line-height: 1; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: calc(10 * var(--u)) calc(16 * var(--u)); border: calc(2 * var(--u)) solid var(--gold-lo); border-radius: calc(6 * var(--u)); color: var(--ivory); background: rgba(14, 10, 10, 0.55); white-space: nowrap; }
+.chip.score { border-color: transparent; color: var(--velvet-black); font-weight: 500; }
+.chip.score.good { background: var(--score-green); }
+.chip.score.mid { background: var(--score-amber); }
+.chip.score.bad { background: var(--score-red); }
+.chip-text { font-family: "Oswald", sans-serif; font-weight: 400; font-size: calc(26 * var(--u)); color: var(--muted); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.footer { margin-top: calc(36 * var(--u)); font-family: "Oswald", sans-serif; font-weight: 400; font-size: calc(20 * var(--u)); line-height: 1.4; color: var(--muted); letter-spacing: 0.05em; }
+.footer .who + .where::before { content: " "; }
+.lead { font-family: "Playfair Display", serif; font-style: italic; }
+
+/* Lobby info board: centred, one line per row, nothing under 26 px at 1080 px wide. */
+.lobby .info { text-align: center; align-items: center; justify-content: center; padding: 0 calc(28 * var(--u)); }
+.lobby .info-main, .lobby .title, .lobby .l-episode { width: 100%; min-width: 0; box-sizing: border-box; }
+.lobby .title { display: block; -webkit-line-clamp: none; overflow-wrap: normal; white-space: nowrap; text-overflow: ellipsis; font-size: calc(64 * var(--u)); max-width: 100%; line-height: 1.15; }
+.lobby .title.shrink { font-size: calc(48 * var(--u)); }
+.lobby .l-episode { font-size: calc(36 * var(--u)); margin-top: calc(10 * var(--u)) !important; color: var(--ivory); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lobby .chips { margin-top: calc(18 * var(--u)); justify-content: center; flex-wrap: nowrap; max-width: 100%; }
+.lobby .chip { font-size: calc(26 * var(--u)); padding: calc(8 * var(--u)) calc(14 * var(--u)); }
+.lobby .footer { display: none; }
+.compact .title { font-size: max(calc(64 * var(--u)), 26px); }
+.compact .title.shrink { font-size: max(calc(48 * var(--u)), 22px); }
+.compact .chip, .compact .chip-text { font-size: max(calc(26 * var(--u)), 15px); }
+.compact .chips { flex-wrap: wrap; }
+.no-info .info { display: none; }
+
+/* Entry and swap motion. */
+@keyframes rise { from { opacity: 0; transform: translateY(calc(12 * var(--u))); } to { opacity: 1; transform: none; } }
+.info.rise > *, .info.rise .info-main > * { animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 80ms + 200ms); }
+.info .l-episode, .info .l-eptitle, .info .chips { transition: opacity 200ms ease; }
+.info.swap-out .l-episode, .info.swap-out .l-eptitle, .info.swap-out .chips { opacity: 0; }
+
+/* ---------- Status pip, dimming ---------- */
+
+.pip { position: absolute; right: calc(28 * var(--u)); bottom: calc(22 * var(--u)); display: flex; align-items: center; gap: 0.5em; padding: 0.35em 0.8em;
+  font-family: "Oswald", sans-serif; font-size: max(calc(18 * var(--u)), 12px); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  background: rgba(14, 10, 10, 0.8); border: 1px solid var(--gold-lo); border-radius: 999px; opacity: 0; transition: opacity 400ms ease; z-index: 20; pointer-events: none; }
+.pip i { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--score-amber); }
+.reconnecting .pip { opacity: 1; }
+.dim { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 4s ease; pointer-events: none; z-index: 30; }
+.dimmed .dim { opacity: 0.8; }
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .bulb::after { animation: none !important; }
+  .s-playing .bulb::after, .s-stopping .bulb::after { opacity: 1; }
+  .s-paused .bulb::after { opacity: 0.8; }
+  .s-intermission .bulb::after { opacity: 0.35; }
+  .s-error .bulb.corner::after { opacity: 0.6; }
+  .info.rise > *, .info.rise .info-main > * { animation-name: fade; }
+  .drift { transition: none; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+}

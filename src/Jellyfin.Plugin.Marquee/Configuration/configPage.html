@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Marquee</title>
+</head>
+<body>
+<div id="MarqueeConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="MarqueeConfigForm">
+                <div class="verticalSection">
+                    <h2 class="sectionTitle">Marquee</h2>
+                    <p>A Now Showing display for whatever is playing. Open it on a tablet, TV browser or portrait hallway TV:</p>
+                    <p><a id="marqueeLink" is="emby-linkbutton" class="button-link" target="_blank" rel="noopener" href="../Marquee/">/Marquee/</a></p>
+                    <p class="fieldDescription">Address options: <code>?mode=landscape</code> or <code>?mode=lobby</code>, <code>?rotate=90</code> or <code>270</code>, <code>?user=alex</code>, <code>?device=Theater-Shield</code>, <code>?info=off</code>.</p>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Access</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="RequireDisplayKey" type="checkbox" is="emby-checkbox" />
+                            <span>Require the display key</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">The /Marquee/ routes need no Jellyfin login. If this server is reachable from the internet, turn this on so strangers can't see what is playing.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input id="DisplayKey" is="emby-input" type="text" label="Display key" />
+                        <div class="fieldDescription">Add <code>?key=</code> with this value to the display's address. <a href="#" id="NewKey">Make a new key</a></div>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">What to show</h3>
+                    <div class="inputContainer">
+                        <input id="AllowedUsers" is="emby-input" type="text" label="Only these users" />
+                        <div class="fieldDescription">User names, comma separated. Empty: everyone. <span id="KnownUsers"></span></div>
+                    </div>
+                    <div class="inputContainer">
+                        <input id="AllowedDevices" is="emby-input" type="text" label="Only these devices or clients" />
+                        <div class="fieldDescription">Device names or client app names, comma separated. Empty: all.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input id="IgnorePausedAfterMinutes" is="emby-input" type="number" min="0" max="1440" label="Ignore sessions paused for longer than (minutes)" />
+                        <div class="fieldDescription">0: never ignore a paused session.</div>
+                    </div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="ShowMovies" type="checkbox" is="emby-checkbox" /><span>Movies</span></label></div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="ShowEpisodes" type="checkbox" is="emby-checkbox" /><span>TV episodes</span></label></div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="ShowVideos" type="checkbox" is="emby-checkbox" /><span>Other videos (home videos, music videos, trailers)</span></label></div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label"><input id="ShowAllMediaTypes" type="checkbox" is="emby-checkbox" /><span>Show all media types</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">Music, live TV and books, in the video layout. Off: they show Intermission.</div>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Content</h3>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="HideUser" type="checkbox" is="emby-checkbox" /><span>Hide user names</span></label></div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="ShowYear" type="checkbox" is="emby-checkbox" /><span>Show the year after movie titles</span></label></div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="ShowProgress" type="checkbox" is="emby-checkbox" /><span>Show a progress bar under the poster</span></label></div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="PreferSeasonPosters" type="checkbox" is="emby-checkbox" /><span>Prefer season posters for episodes</span></label></div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="RuntimeShowsRemaining" type="checkbox" is="emby-checkbox" /><span>Runtime chip shows time left ("32 min left")</span></label></div>
+                    <div class="selectContainer">
+                        <select id="ScoreSource" is="emby-select" label="Score source">
+                            <option value="JellyfinThenTmdb">Jellyfin community rating, TMDB lookup if missing</option>
+                            <option value="TmdbFirst">Live TMDB score first</option>
+                            <option value="JellyfinOnly">Jellyfin community rating only</option>
+                        </select>
+                    </div>
+                    <div class="inputContainer">
+                        <input id="TmdbApiKey" is="emby-input" type="password" autocomplete="off" label="TMDB API key" />
+                        <div class="fieldDescription">A v3 API key or a v4 read access token. Empty: no TMDB lookups.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input id="EpisodeMinVotes" is="emby-input" type="number" min="0" max="10000" label="Use the series score when an episode has fewer TMDB votes than" />
+                        <div class="fieldDescription">0: always the episode's own score. Needs a TMDB key.</div>
+                    </div>
+                    <div class="selectContainer">
+                        <select id="IntermissionContent" is="emby-select" label="Intermission shows">
+                            <option value="Curtain">The curtain</option>
+                            <option value="ComingSoon">"Coming Soon": recently added titles</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Display</h3>
+                    <div class="selectContainer">
+                        <select id="DefaultLayout" is="emby-select" label="Default layout">
+                            <option value="auto">Auto: portrait screens get Lobby mode</option>
+                            <option value="landscape">Landscape</option>
+                            <option value="lobby">Lobby (portrait, full screen)</option>
+                        </select>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label"><input id="LobbyInfoBoard" type="checkbox" is="emby-checkbox" /><span>Lobby info board</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">Off: poster only.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input id="BulbSpeedMs" is="emby-input" type="number" min="60" max="300" step="10" label="Bulb speed (ms per step, 60-300)" />
+                    </div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="BulbsOff" type="checkbox" is="emby-checkbox" /><span>Bulbs off</span></label></div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="BlurredBackdrop" type="checkbox" is="emby-checkbox" /><span>Blurred backdrop behind everything</span></label></div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label"><input id="SafeAreaInset" type="checkbox" is="emby-checkbox" /><span>Safe-area inset (5%)</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">For TVs that overscan. Turn off for tablets and monitors.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input id="DimAfterMinutes" is="emby-input" type="number" min="0" max="1440" label="Dim to 20% after this many minutes of Intermission" />
+                        <div class="fieldDescription">0: never dim.</div>
+                    </div>
+                </div>
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                        <span>Save</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pluginId = '40eecfe2-f783-4e6d-bb0a-4d35a23eddfd';
+            var page = document.querySelector('#MarqueeConfigPage');
+            var texts = ['DisplayKey', 'AllowedUsers', 'AllowedDevices', 'TmdbApiKey'];
+            var numbers = ['IgnorePausedAfterMinutes', 'EpisodeMinVotes', 'BulbSpeedMs', 'DimAfterMinutes'];
+            var checks = ['RequireDisplayKey', 'ShowMovies', 'ShowEpisodes', 'ShowVideos', 'ShowAllMediaTypes', 'HideUser', 'ShowYear',
+                'ShowProgress', 'PreferSeasonPosters', 'RuntimeShowsRemaining', 'LobbyInfoBoard', 'BulbsOff', 'BlurredBackdrop', 'SafeAreaInset'];
+            var selects = ['ScoreSource', 'IntermissionContent', 'DefaultLayout'];
+
+            function field(id) { return page.querySelector('#' + id); }
+
+            function updateLink(config) {
+                var link = field('marqueeLink');
+                var url = ApiClient.getUrl('Marquee/') + (config.RequireDisplayKey && config.DisplayKey ? '?key=' + encodeURIComponent(config.DisplayKey) : '');
+                link.href = url;
+                link.textContent = url;
+            }
+
+            function randomKey() {
+                var alphabet = 'abcdefghjkmnpqrstuvwxyz23456789', out = '';
+                var bytes = new Uint8Array(16);
+                window.crypto.getRandomValues(bytes);
+                for (var i = 0; i < bytes.length; i++) { out += alphabet[bytes[i] % alphabet.length]; }
+                return out;
+            }
+
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    texts.forEach(function (id) { field(id).value = config[id] || ''; });
+                    numbers.forEach(function (id) { field(id).value = config[id] != null ? config[id] : 0; });
+                    checks.forEach(function (id) { field(id).checked = !!config[id]; });
+                    selects.forEach(function (id) { field(id).value = config[id]; });
+                    updateLink(config);
+                    Dashboard.hideLoadingMsg();
+                });
+                ApiClient.getUsers().then(function (users) {
+                    field('KnownUsers').textContent = users && users.length
+                        ? 'Users on this server: ' + users.map(function (u) { return u.Name; }).join(', ') + '.'
+                        : '';
+                })['catch'](function () { /* the hint is optional */ });
+            });
+
+            field('NewKey').addEventListener('click', function (e) {
+                e.preventDefault();
+                field('DisplayKey').value = randomKey();
+            });
+
+            page.querySelector('#MarqueeConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    texts.forEach(function (id) { config[id] = field(id).value.trim(); });
+                    numbers.forEach(function (id) { config[id] = parseInt(field(id).value, 10) || 0; });
+                    checks.forEach(function (id) { config[id] = field(id).checked; });
+                    selects.forEach(function (id) { config[id] = field(id).value; });
+                    if (config.BulbSpeedMs < 60 || config.BulbSpeedMs > 300) { config.BulbSpeedMs = 120; }
+                    if (!config.DisplayKey) { config.DisplayKey = randomKey(); }
+                    ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+                        updateLink(config);
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                    });
+                });
+                return false;
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>
