@@ -242,21 +242,24 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
 .server-logo { height: calc(64 * var(--u)); min-height: 26px; max-width: calc(340 * var(--u)); width: auto; object-fit: contain; }
 .lobby .avatar { width: calc(56 * var(--u)); height: calc(56 * var(--u)); }
 .lobby .server-logo { height: calc(56 * var(--u)); max-width: calc(300 * var(--u)); }
-/* Lobby with a clear logo, two rows inside the usual 240 px board:
-   [            logo, centred, as wide as it can be            score]
-   [who on where      S1:E2  episode name, centred        runtime left] */
-.lobby .info.art-board { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; grid-template-rows: minmax(0, 1fr) max-content;
-  column-gap: calc(20 * var(--u)); row-gap: calc(8 * var(--u)); align-items: center; text-align: left; padding: calc(10 * var(--u)) calc(24 * var(--u)); }
+/* Lobby with a clear logo, inside the usual 240 px board. The side columns match so the logo stays centred:
+   [               logo, centred                  TMDB]
+   [server       S1:E2  episode name, centred     left]
+   The server logo is a square in the bottom-left corner, spanning both rows. */
+.lobby .info.art-board { --side: calc(170 * var(--u)); display: grid; grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
+  grid-template-rows: minmax(0, 1fr) max-content; column-gap: calc(20 * var(--u)); row-gap: calc(8 * var(--u));
+  align-items: center; text-align: left; padding: calc(10 * var(--u)) calc(16 * var(--u)); }
 .art-board .info-main { display: contents; }
-.lobby .art-board .title { grid-column: 1 / -1; grid-row: 1; justify-self: center; box-sizing: border-box;
-  width: calc(100% - 2 * var(--score-w, 0px) - 32 * var(--u)); height: auto; min-height: 0; align-self: stretch; overflow: visible; }
+.lobby .art-board .title { grid-column: 2; grid-row: 1; justify-self: stretch; width: auto; height: auto; min-height: 0; align-self: stretch; overflow: visible; }
 .lobby .art-board .title-art { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; object-position: center; }
-.lobby .art-board .l-score { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; display: flex; }
-.lobby .art-board .footer { display: flex; grid-column: 1; grid-row: 2; margin: 0; justify-self: start; flex-wrap: nowrap; font-size: calc(26 * var(--u)); gap: calc(10 * var(--u)); }
-.lobby .art-board .footer .avatar { width: calc(48 * var(--u)); height: calc(48 * var(--u)); }
-.lobby .art-board .footer .server-logo { height: calc(48 * var(--u)); max-width: calc(200 * var(--u)); }
+.lobby .art-board .footer { display: flex; grid-column: 1; grid-row: 1 / 3; margin: 0; align-self: end; justify-self: start; width: 100%;
+  font-size: calc(26 * var(--u)); }
+.lobby .art-board .footer .who { display: block; width: 100%; }
+.lobby .art-board .footer .server-logo { display: block; width: 100%; height: auto; max-width: none; max-height: none; aspect-ratio: 1 / 1;
+  object-fit: contain; object-position: left bottom; }
 .lobby .art-board .l-epname { grid-column: 2; grid-row: 2; margin: 0; justify-content: center; gap: calc(10 * var(--u)); }
 .lobby .art-board .l-epname .chip:not(.name) { flex: none; }
+.lobby .art-board .l-score { grid-column: 3; grid-row: 1; justify-self: end; align-self: end; display: flex; }
 .lobby .art-board .chips { grid-column: 3; grid-row: 2; margin: 0; justify-self: end; flex-wrap: nowrap; }
 .lobby .art-board .chip { font-size: calc(24 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); }
 .chip-person { font-family: "Oswald", sans-serif; font-weight: 400; font-size: calc(26 * var(--u)); color: var(--muted); letter-spacing: 0.04em; white-space: nowrap; }

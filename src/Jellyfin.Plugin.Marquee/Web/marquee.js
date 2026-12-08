@@ -508,8 +508,10 @@
       m.chips = chipsFor(s);
       m.person = s.user ? { name: s.user, image: s.userImageUrl || null, showName: s.showUserName !== false } : null;
       m.place = placeFor(s);
-      // Lobby with a clear logo: three columns (who on where | logo | episode lines and chips) in the same board.
+      // Lobby with a clear logo: logo centred, server bottom-left, score and runtime on the right (see marquee.css).
       m.artBoard = lobby && !geo.compact && !!m.titleArt && !failedArt[m.titleArt];
+      // The logo board shows only the server (a square logo in its corner), not who is watching.
+      if (m.artBoard) { m.person = null; }
       if (s.type === 'Episode') {
         var ep = episodeParts(s);
         // The S1:E2 code and the episode name are boxes like the runtime chip. Landscape: ahead of the runtime.
