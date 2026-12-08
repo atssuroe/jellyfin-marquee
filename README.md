@@ -59,7 +59,8 @@ is watching can be a name, the user's Jellyfin profile picture, or both. An uplo
 name.
 
 In the portrait (lobby) board, the clear logo, clear art or title text (wrapped and sized to fit) is centred with
-the S1:E2 code and episode name under it; the server logo sits as a square in the bottom-left corner with the viewer
+the S1:E2 code and episode name under it (movies have no episode line, so their logo or title gets the full
+height); the server logo sits as a square in the bottom-left corner with the viewer
 small above it (picture, else name; left out when user names are hidden); the TMDB score and the runtime stack in
 the bottom-right corner.
 

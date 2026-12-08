@@ -252,6 +252,7 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
   align-items: center; text-align: left; padding: calc(10 * var(--u)) calc(16 * var(--u)); }
 .art-board .info-main { display: contents; }
 .lobby .art-board .title { grid-column: 2; grid-row: 1; justify-self: stretch; width: auto; height: auto; min-height: 0; align-self: stretch; overflow: visible; }
+.lobby .art-board.no-ep .title { grid-row: 1 / 3; }
 .lobby .art-board .title-art { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; object-position: center; }
 .lobby .art-board .footer { display: flex; grid-column: 1; grid-row: 1 / 3; margin: 0; align-self: end; justify-self: start; width: 100%;
   font-size: calc(26 * var(--u)); }

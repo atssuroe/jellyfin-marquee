@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.2.2.0",
+        "changelog": "Movies in the portrait (lobby) board: with no season, episode or episode name to show, the clear logo, clear art or title gets the whole centre column and grows to fill it.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/atssuroe/jellyfin-marquee/releases/download/v1.2.2.0/marquee_1.2.2.0.zip",
+        "checksum": "c6505faf3a04a100f1ecb285f3c0c026",
+        "timestamp": "2026-12-09T02:00:00Z"
+      },
+      {
         "version": "1.2.1.0",
         "changelog": "The portrait (lobby) board now has the same layout whether the title is a clear logo, clear art or text (the text wraps and sizes to fit). The viewer is back, small above the server logo (picture, else name; hidden with the hide-user setting). Includes the optional fanart.tv artwork from 1.2.0.",
         "targetAbi": "12.0.0.0",

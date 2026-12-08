@@ -577,6 +577,8 @@
   // back if the image fails.
   function fillTop(m) {
     info.classList.toggle('art-board', !!m.artBoard);
+    // Nothing under the title (movies, other videos): it gets the whole centre column.
+    info.classList.toggle('no-ep', !!m.artBoard && !m.epChips.length);
     el.titleText.textContent = m.title;
     el.year.textContent = m.year;
     el.title.style.display = m.title ? '' : 'none';
