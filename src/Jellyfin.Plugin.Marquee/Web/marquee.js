@@ -44,6 +44,7 @@
     episode: $('.l-episode', info),
     eptitle: $('.l-eptitle', info),
     chips: $('.chips', info),
+    epname: $('.l-epname', info),
     who: $('.who', info),
     where: $('.where', info)
   };
@@ -475,10 +476,8 @@
     var shortSeason = s.season != null ? 'S' + pad2(s.season) : '';
     var shortEp = s.episode == null ? '' : 'E' + pad2(s.episode) + (range ? '–E' + pad2(s.episodeEnd) : '');
     var shortCode = shortSeason + shortEp;
-    var quoted = s.episodeTitle ? '“' + s.episodeTitle + '”' : '';
     return {
-      short: shortCode,
-      quoted: quoted
+      short: shortCode
     };
   }
 
@@ -499,7 +498,7 @@
 
   // What each line says, for the current layout.
   function infoModel(s) {
-    var m = { title: '', titleArt: null, year: '', episode: '', eptitle: '', chips: [], person: null, place: null, lobbyMeta: false, artBoard: false };
+    var m = { title: '', titleArt: null, year: '', episode: '', eptitle: '', chips: [], epName: '', person: null, place: null, lobbyMeta: false, artBoard: false };
     var lobby = geo.mode === 'lobby';
     if (s.state === 'playing' || s.state === 'paused') {
       m.title = s.title || '';
@@ -512,9 +511,10 @@
       m.artBoard = lobby && !geo.compact && !!m.titleArt && !failedArt[m.titleArt];
       if (s.type === 'Episode') {
         var ep = episodeParts(s);
-        // The S01E02 code is a box like the runtime chip; the episode name gets its own line.
+        // The S01E02 code and the episode name are boxes like the runtime chip, ahead of it.
+        // Lobby: the name sits alone on the bottom row, centred under everything; landscape: after the code.
+        if (s.episodeTitle) { if (lobby) { m.epName = s.episodeTitle; } else { m.chips.unshift({ text: s.episodeTitle, cls: 'name' }); } }
         if (ep.short) { m.chips.unshift({ text: ep.short }); }
-        if (lobby && !m.artBoard) { m.episode = ep.quoted; } else { m.eptitle = ep.quoted; }
       }
       m.lobbyMeta = lobby;
       if (lobby && geo.compact && m.episode) { m.chips.unshift({ text: m.episode, plain: true }); m.episode = ''; }
@@ -636,6 +636,13 @@
       span.textContent = c.text;
       el.chips.appendChild(span);
     });
+    el.epname.innerHTML = '';
+    if (m.epName) {
+      var name = document.createElement('span');
+      name.className = 'chip name';
+      name.textContent = m.epName;
+      el.epname.appendChild(name);
+    }
     var footer = $('.footer', info);
     footer.innerHTML = '';
     // "[Alex] on [server]": in the footer (landscape, and the left column of the lobby logo board), or at the end
@@ -668,7 +675,7 @@
     fillRest(m);
     fitTitle();
     if (how === 'rise') {
-      var lines = [el.title, el.episode, el.eptitle, el.chips, $('.footer', info)];
+      var lines = [el.title, el.episode, el.eptitle, el.chips, $('.footer', info), el.epname];
       var n = 0;
       lines.forEach(function (line) { if (line && line.textContent) { line.style.setProperty('--i', n++); } });
       restart(info, 'rise');

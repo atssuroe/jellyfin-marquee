@@ -49,7 +49,7 @@ Example for a hallway TV outside the theater room:
 - A small "reconnecting" pip while the live stream is down; the last state stays on screen.
 
 Episodes show the series poster (or the season poster, if preferred), series name, season and episode as a boxed code
-matching the runtime box (S01E02; doubles as S01E05–E06, specials as S00E01), episode title, runtime and TMDB score. Movies show title, year, runtime and
+matching the runtime box (S01E02; doubles as S01E05–E06, specials as S00E01), the episode title in its own box, runtime and TMDB score. Movies show title, year, runtime and
 score; other videos show title and runtime.
 
 **Title, viewer and server can be pictures.** The show or movie name can be drawn as its *clear logo* or *clear art*
