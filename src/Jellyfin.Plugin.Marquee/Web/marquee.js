@@ -346,8 +346,23 @@
   }
 
   // Lobby titles stay on one line: 64 px, then 48 px, then an ellipsis.
+  var BOARD_TITLE_SIZES = [64, 58, 52, 46, 40, 34];
+
   function fitTitle() {
     el.title.classList.remove('shrink');
+    el.title.style.fontSize = '';
+    if (info.classList.contains('art-board')) {
+      // A text title in the board wraps onto as many lines as fit, at the largest size that fits.
+      if (!el.title.classList.contains('has-art') && el.title.clientHeight) {
+        for (var i = 0; i < BOARD_TITLE_SIZES.length; i++) {
+          el.title.style.fontSize = BOARD_TITLE_SIZES[i] * geo.u + 'px';
+          if (el.title.scrollHeight <= el.title.clientHeight + 1 && el.title.scrollWidth <= el.title.clientWidth + 1) { break; }
+        }
+      }
+      fitTitleArt();
+      fitChips();
+      return;
+    }
     if (geo.mode === 'lobby' && el.title.scrollWidth > el.title.clientWidth + 1) { el.title.classList.add('shrink'); }
     fitTitleArt();
     fitChips();
@@ -509,9 +524,9 @@
       m.person = s.user ? { name: s.user, image: s.userImageUrl || null, showName: s.showUserName !== false } : null;
       m.place = placeFor(s);
       // Lobby with a clear logo: logo centred, server bottom-left, score and runtime on the right (see marquee.css).
-      m.artBoard = lobby && !geo.compact && !!m.titleArt && !failedArt[m.titleArt];
-      // The logo board shows only the server (a square logo in its corner), not who is watching.
-      if (m.artBoard) { m.person = null; }
+      // Lobby board (clear logo, clear art or the title as text): see marquee.css.
+      if (m.titleArt && failedArt[m.titleArt]) { m.titleArt = null; }
+      m.artBoard = lobby && !geo.compact;
       if (s.type === 'Episode') {
         var ep = episodeParts(s);
         // The S1:E2 code and the episode name are boxes like the runtime chip. Landscape: ahead of the runtime.
@@ -688,8 +703,16 @@
     if (m.score) { el.score.appendChild(chipNode(m.score)); }
     var footer = $('.footer', info);
     footer.innerHTML = '';
-    // "[Alex] on [server]": in the footer (landscape, and the left column of the lobby logo board), or at the end
-    // of the chip line (lobby).
+    if (m.artBoard) {
+      // Board: the server logo square in the bottom-left corner, the viewer small above it (picture, else name).
+      if (m.place) { footer.appendChild(placeNode(m.place, '', 'who')); }
+      if (m.person) {
+        var viewer = personNode({ name: m.person.name, image: m.person.image, showName: !m.person.image }, '', 'board-user');
+        footer.appendChild(viewer);
+      }
+      return;
+    }
+    // "[Alex] on [server]": in the footer (landscape), or at the end of the chip line (compact lobby).
     var target = m.lobbyMeta && !m.artBoard ? el.chips : footer;
     var cls = m.lobbyMeta && !m.artBoard ? 'chip-person' : 'who';
     if (m.person) { target.appendChild(personNode(m.person, '', cls)); }

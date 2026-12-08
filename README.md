@@ -58,9 +58,10 @@ score; other videos show title and runtime.
 is watching can be a name, the user's Jellyfin profile picture, or both. An uploaded server logo replaces the server
 name.
 
-In the portrait (lobby) board with a clear logo, the logo is centred with the S1:E2 code and episode name under it;
-the server logo sits as a square in the bottom-left corner (who is watching is left out there); the TMDB score and
-the runtime stack in the bottom-right corner.
+In the portrait (lobby) board, the clear logo, clear art or title text (wrapped and sized to fit) is centred with
+the S1:E2 code and episode name under it; the server logo sits as a square in the bottom-left corner with the viewer
+small above it (picture, else name; left out when user names are hidden); the TMDB score and the runtime stack in
+the bottom-right corner.
 
 **Every part has a colour setting:** background, header plate and lettering, frame trim, bulb rail, lit bulbs, bulb
 glow, unlit bulbs, curtains, title text, episode lines and the who/where line. Bevels, curtain pleats and bulb

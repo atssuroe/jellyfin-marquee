@@ -242,10 +242,11 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
 .server-logo { height: calc(64 * var(--u)); min-height: 26px; max-width: calc(340 * var(--u)); width: auto; object-fit: contain; }
 .lobby .avatar { width: calc(56 * var(--u)); height: calc(56 * var(--u)); }
 .lobby .server-logo { height: calc(56 * var(--u)); max-width: calc(300 * var(--u)); }
-/* Lobby with a clear logo, inside the usual 240 px board. The side columns match so the logo stays centred:
+/* Lobby board (clear logo, clear art, or the title as text), inside the usual 240 px board. The side columns match so the logo stays centred:
    [               logo, centred                  TMDB]
    [server       S1:E2  episode name, centred     left]
-   The server logo is a square in the bottom-left corner, spanning both rows. */
+   The server logo is a square in the bottom-left corner, spanning both rows; the viewer sits small above it,
+   positioned so it never moves the logo. */
 .lobby .info.art-board { --side: calc(170 * var(--u)); display: grid; grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
   grid-template-rows: minmax(0, 1fr) max-content; column-gap: calc(20 * var(--u)); row-gap: calc(8 * var(--u));
   align-items: center; text-align: left; padding: calc(10 * var(--u)) calc(16 * var(--u)); }
@@ -255,6 +256,13 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
 .lobby .art-board .footer { display: flex; grid-column: 1; grid-row: 1 / 3; margin: 0; align-self: end; justify-self: start; width: 100%;
   font-size: calc(26 * var(--u)); }
 .lobby .art-board .footer .who { display: block; width: 100%; }
+.lobby .art-board .footer { position: relative; }
+.lobby .art-board .board-user { position: absolute; left: 0; bottom: calc(100% + 6 * var(--u)); display: block; max-width: 100%;
+  font-family: "Oswald", sans-serif; font-size: calc(22 * var(--u)); line-height: 1.1; color: var(--muted); letter-spacing: 0.04em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lobby .art-board .board-user .avatar { display: block; width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
+.lobby .art-board .title:not(.has-art) { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; column-gap: 0.3em;
+  text-align: center; white-space: normal; overflow: hidden; text-overflow: clip; line-height: 1.08; font-size: calc(64 * var(--u)); }
 .lobby .art-board .footer .server-logo { display: block; width: 100%; height: auto; max-width: none; max-height: none; aspect-ratio: 1 / 1;
   object-fit: contain; object-position: left bottom; }
 .lobby .art-board .l-epname { grid-column: 2; grid-row: 2; margin: 0; justify-content: center; gap: calc(10 * var(--u)); }

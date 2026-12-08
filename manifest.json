@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.2.1.0",
+        "changelog": "The portrait (lobby) board now has the same layout whether the title is a clear logo, clear art or text (the text wraps and sizes to fit). The viewer is back, small above the server logo (picture, else name; hidden with the hide-user setting). Includes the optional fanart.tv artwork from 1.2.0.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/atssuroe/jellyfin-marquee/releases/download/v1.2.1.0/marquee_1.2.1.0.zip",
+        "checksum": "2071a786fb19eeff113dbd9627d3452f",
+        "timestamp": "2026-12-09T00:00:00Z"
+      },
+      {
         "version": "1.2.0.0",
         "changelog": "Optional fanart.tv artwork: high-resolution posters, season posters, clear logos and clear art fetched on the fly (series by TVDB id, movies by TMDB/IMDb id), cached on the server, with Jellyfin's own images as the fallback.",
         "targetAbi": "12.0.0.0",
