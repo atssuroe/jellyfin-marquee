@@ -45,6 +45,7 @@
     eptitle: $('.l-eptitle', info),
     chips: $('.chips', info),
     epname: $('.l-epname', info),
+    score: $('.l-score', info),
     who: $('.who', info),
     where: $('.where', info)
   };
@@ -349,6 +350,7 @@
     el.title.classList.remove('shrink');
     if (geo.mode === 'lobby' && el.title.scrollWidth > el.title.clientWidth + 1) { el.title.classList.add('shrink'); }
     fitTitleArt();
+    fitChips();
   }
 
   // A clear logo gets whatever height the info panel has left after the other lines, so a tall, stacked logo can
@@ -469,13 +471,12 @@
 
   function scoreBand(score) { return score >= 7 ? 'good' : score >= 5 ? 'mid' : 'bad'; }
 
-  function pad2(n) { return n < 10 ? '0' + n : String(n); }
-
   function episodeParts(s) {
     var range = s.episodeEnd != null && s.episodeEnd !== s.episode;
-    var shortSeason = s.season != null ? 'S' + pad2(s.season) : '';
-    var shortEp = s.episode == null ? '' : 'E' + pad2(s.episode) + (range ? '–E' + pad2(s.episodeEnd) : '');
-    var shortCode = shortSeason + shortEp;
+    // Jellyfin's own style: S1:E2, S1:E5–E6, specials S0:E1.
+    var shortSeason = s.season != null ? 'S' + s.season : '';
+    var shortEp = s.episode == null ? '' : 'E' + s.episode + (range ? '–E' + s.episodeEnd : '');
+    var shortCode = [shortSeason, shortEp].filter(Boolean).join(':');
     return {
       short: shortCode
     };
@@ -498,7 +499,7 @@
 
   // What each line says, for the current layout.
   function infoModel(s) {
-    var m = { title: '', titleArt: null, year: '', episode: '', eptitle: '', chips: [], epName: '', person: null, place: null, lobbyMeta: false, artBoard: false };
+    var m = { title: '', titleArt: null, year: '', episode: '', eptitle: '', chips: [], epChips: [], score: null, person: null, place: null, lobbyMeta: false, artBoard: false };
     var lobby = geo.mode === 'lobby';
     if (s.state === 'playing' || s.state === 'paused') {
       m.title = s.title || '';
@@ -511,10 +512,23 @@
       m.artBoard = lobby && !geo.compact && !!m.titleArt && !failedArt[m.titleArt];
       if (s.type === 'Episode') {
         var ep = episodeParts(s);
-        // The S01E02 code and the episode name are boxes like the runtime chip, ahead of it.
-        // Lobby: the name sits alone on the bottom row, centred under everything; landscape: after the code.
-        if (s.episodeTitle) { if (lobby) { m.epName = s.episodeTitle; } else { m.chips.unshift({ text: s.episodeTitle, cls: 'name' }); } }
-        if (ep.short) { m.chips.unshift({ text: ep.short }); }
+        // The S1:E2 code and the episode name are boxes like the runtime chip. Landscape: ahead of the runtime.
+        // Lobby: the name sits alone on the bottom row; logo board: code and name centred on the bottom row.
+        var code = ep.short ? { text: ep.short } : null;
+        var name = s.episodeTitle ? { text: s.episodeTitle, cls: 'name' } : null;
+        if (m.artBoard) {
+          m.epChips = [code, name].filter(Boolean);
+        } else if (lobby) {
+          if (name) { m.epChips = [name]; }
+          if (code) { m.chips.unshift(code); }
+        } else {
+          m.chips = [code, name].filter(Boolean).concat(m.chips);
+        }
+      }
+      // Logo board: the score sits at the far right of the logo row; the runtime at the far right of the bottom row.
+      if (m.artBoard) {
+        m.score = m.chips.filter(function (c) { return /score/.test(c.cls || ''); })[0] || null;
+        m.chips = m.chips.filter(function (c) { return c !== m.score; });
       }
       m.lobbyMeta = lobby;
       if (lobby && geo.compact && m.episode) { m.chips.unshift({ text: m.episode, plain: true }); m.episode = ''; }
@@ -626,23 +640,50 @@
   }
 
 
+  function chipNode(c) {
+    var span = document.createElement('span');
+    span.className = c.plain ? 'chip-text' : 'chip' + (c.cls ? ' ' + c.cls : '');
+    if (c.cls === 'name') {
+      // The text pans inside its box when it is too long for it (see fitChips).
+      var inner = document.createElement('span');
+      inner.className = 'pan-text';
+      inner.textContent = c.text;
+      span.appendChild(inner);
+    } else {
+      span.textContent = c.text;
+    }
+    return span;
+  }
+
+  // An episode name too long for its box pans slowly to its end and back, with a rest at each end.
+  function fitChips() {
+    var boxes = info.querySelectorAll('.chip.name');
+    for (var i = 0; i < boxes.length; i++) {
+      var box = boxes[i];
+      var text = box.firstChild;
+      box.classList.remove('pan');
+      var style = getComputedStyle(box);
+      var room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      var over = text.scrollWidth - room;
+      if (over > 1) {
+        box.style.setProperty('--pan', -Math.ceil(over) + 'px');
+        box.style.setProperty('--pan-time', Math.max(6, over / (40 * geo.u) + 4).toFixed(1) + 's');
+        box.classList.add('pan');
+      }
+    }
+    // The logo keeps clear of the score on both sides so it stays centred.
+    info.style.setProperty('--score-w', el.score.offsetWidth ? el.score.offsetWidth + 'px' : '0px');
+  }
+
   function fillRest(m) {
     el.episode.textContent = m.episode;
     el.eptitle.textContent = m.eptitle;
     el.chips.innerHTML = '';
-    m.chips.forEach(function (c) {
-      var span = document.createElement('span');
-      span.className = c.plain ? 'chip-text' : 'chip' + (c.cls ? ' ' + c.cls : '');
-      span.textContent = c.text;
-      el.chips.appendChild(span);
-    });
+    m.chips.forEach(function (c) { el.chips.appendChild(chipNode(c)); });
     el.epname.innerHTML = '';
-    if (m.epName) {
-      var name = document.createElement('span');
-      name.className = 'chip name';
-      name.textContent = m.epName;
-      el.epname.appendChild(name);
-    }
+    m.epChips.forEach(function (c) { el.epname.appendChild(chipNode(c)); });
+    el.score.innerHTML = '';
+    if (m.score) { el.score.appendChild(chipNode(m.score)); }
     var footer = $('.footer', info);
     footer.innerHTML = '';
     // "[Alex] on [server]": in the footer (landscape, and the left column of the lobby logo board), or at the end
@@ -675,7 +716,7 @@
     fillRest(m);
     fitTitle();
     if (how === 'rise') {
-      var lines = [el.title, el.episode, el.eptitle, el.chips, $('.footer', info), el.epname];
+      var lines = [el.title, el.episode, el.eptitle, el.chips, $('.footer', info), el.epname, el.score];
       var n = 0;
       lines.forEach(function (line) { if (line && line.textContent) { line.style.setProperty('--i', n++); } });
       restart(info, 'rise');

@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.1.2.0",
+        "changelog": "Portrait (lobby) clear logo board in two rows: the logo centred and as large as fits, with the TMDB score at the far right; below it who is watching on the left, the S1:E2 code and episode name centred, and the runtime on the right. Long episode names pan through their box instead of wrapping. Episodes now read S1:E2, as in Jellyfin.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/atssuroe/jellyfin-marquee/releases/download/v1.1.2.0/marquee_1.1.2.0.zip",
+        "checksum": "7b44987dccbc6b84edfcc58bf8b63d96",
+        "timestamp": "2026-12-08T12:00:00Z"
+      },
+      {
         "version": "1.1.1.0",
         "changelog": "Portrait (lobby) clear logo layout: who is watching and the server on the left, the logo in the middle, the S01E02 code, runtime and score boxes on the right, and the episode name in its own box centred along the bottom, without shrinking the poster. The \"Watching:\" label is gone.",
         "targetAbi": "12.0.0.0",

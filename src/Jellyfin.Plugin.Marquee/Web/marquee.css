@@ -211,7 +211,10 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: calc(14 * var(--u)); margin-top: calc(32 * var(--u)); }
 .chip { font-family: "Oswald", sans-serif; font-weight: 500; font-size: calc(24 * var(--u)); line-height: 1; text-transform: uppercase; letter-spacing: 0.06em;
   padding: calc(10 * var(--u)) calc(16 * var(--u)); border: calc(2 * var(--u)) solid var(--gold-lo); border-radius: calc(6 * var(--u)); color: var(--ivory); background: rgba(14, 10, 10, 0.55); white-space: nowrap; }
-.chip.name { max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+.chip.name { flex: 0 1 auto; max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; box-sizing: border-box; }
+.chip.name .pan-text { display: inline-block; }
+.chip.name.pan .pan-text { animation: chip-pan var(--pan-time, 8s) ease-in-out infinite alternate; }
+@keyframes chip-pan { 0%, 20% { transform: translateX(0); } 80%, 100% { transform: translateX(var(--pan, 0)); } }
 .chip.score { border-color: transparent; color: var(--velvet-black); font-weight: 500; }
 .chip.score.good { background: var(--score-green); }
 .chip.score.mid { background: var(--score-amber); }
@@ -239,19 +242,23 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
 .server-logo { height: calc(64 * var(--u)); min-height: 26px; max-width: calc(340 * var(--u)); width: auto; object-fit: contain; }
 .lobby .avatar { width: calc(56 * var(--u)); height: calc(56 * var(--u)); }
 .lobby .server-logo { height: calc(56 * var(--u)); max-width: calc(300 * var(--u)); }
-/* Lobby with a clear logo: [who on where] [logo] [episode lines, chips], all inside the usual 240 px board. */
-.lobby .info.art-board { display: grid; grid-template-columns: minmax(0, 1fr) calc(380 * var(--u)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) max-content minmax(0, 1fr) max-content;
-  column-gap: calc(28 * var(--u)); align-items: center; text-align: left; padding: calc(10 * var(--u)) calc(24 * var(--u)); }
+/* Lobby with a clear logo, two rows inside the usual 240 px board:
+   [            logo, centred, as wide as it can be            score]
+   [who on where      S1:E2  episode name, centred        runtime left] */
+.lobby .info.art-board { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; grid-template-rows: minmax(0, 1fr) max-content;
+  column-gap: calc(20 * var(--u)); row-gap: calc(8 * var(--u)); align-items: center; text-align: left; padding: calc(10 * var(--u)) calc(24 * var(--u)); }
 .art-board .info-main { display: contents; }
-.lobby .art-board .title { grid-column: 2; grid-row: 1 / 4; width: 100%; height: auto; min-height: 0; align-self: stretch; overflow: visible; }
+.lobby .art-board .title { grid-column: 1 / -1; grid-row: 1; justify-self: center; box-sizing: border-box;
+  width: calc(100% - 2 * var(--score-w, 0px) - 32 * var(--u)); height: auto; min-height: 0; align-self: stretch; overflow: visible; }
 .lobby .art-board .title-art { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; object-position: center; }
-.lobby .art-board .chips { grid-column: 3; grid-row: 2; margin-top: 0; justify-content: flex-start; flex-wrap: wrap; gap: calc(10 * var(--u)); }
+.lobby .art-board .l-score { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; display: flex; }
+.lobby .art-board .footer { display: flex; grid-column: 1; grid-row: 2; margin: 0; justify-self: start; flex-wrap: nowrap; font-size: calc(26 * var(--u)); gap: calc(10 * var(--u)); }
+.lobby .art-board .footer .avatar { width: calc(48 * var(--u)); height: calc(48 * var(--u)); }
+.lobby .art-board .footer .server-logo { height: calc(48 * var(--u)); max-width: calc(200 * var(--u)); }
+.lobby .art-board .l-epname { grid-column: 2; grid-row: 2; margin: 0; justify-content: center; gap: calc(10 * var(--u)); }
+.lobby .art-board .l-epname .chip:not(.name) { flex: none; }
+.lobby .art-board .chips { grid-column: 3; grid-row: 2; margin: 0; justify-self: end; flex-wrap: nowrap; }
 .lobby .art-board .chip { font-size: calc(24 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); }
-.lobby .art-board .footer { display: flex; grid-column: 1; grid-row: 1 / 4; margin: 0; justify-content: flex-end; align-self: center;
-  flex-wrap: wrap; font-size: calc(26 * var(--u)); gap: calc(10 * var(--u)); }
-.art-board .footer .server-logo { max-width: 100%; }
-.lobby .art-board .l-epname { grid-column: 1 / -1; grid-row: 4; margin-top: calc(8 * var(--u)); }
-.lobby .art-board .l-epname .chip { font-size: calc(24 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); }
 .chip-person { font-family: "Oswald", sans-serif; font-weight: 400; font-size: calc(26 * var(--u)); color: var(--muted); letter-spacing: 0.04em; white-space: nowrap; }
 .compact .chip-person { font-size: max(calc(26 * var(--u)), 15px); }
 
@@ -276,8 +283,8 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
 /* Entry and swap motion. */
 @keyframes rise { from { opacity: 0; transform: translateY(calc(12 * var(--u))); } to { opacity: 1; transform: none; } }
 .info.rise > *, .info.rise .info-main > * { animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 80ms + 200ms); }
-.info .l-episode, .info .l-eptitle, .info .chips, .info .l-epname { transition: opacity 200ms ease; }
-.info.swap-out .l-episode, .info.swap-out .l-eptitle, .info.swap-out .chips, .info.swap-out .l-epname { opacity: 0; }
+.info .l-episode, .info .l-eptitle, .info .chips, .info .l-epname, .info .l-score { transition: opacity 200ms ease; }
+.info.swap-out .l-episode, .info.swap-out .l-eptitle, .info.swap-out .chips, .info.swap-out .l-epname, .info.swap-out .l-score { opacity: 0; }
 
 /* ---------- Status pip, dimming ---------- */
 
