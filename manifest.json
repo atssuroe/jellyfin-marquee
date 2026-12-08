@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.1.0.0",
+        "changelog": "Clear logo or clear art in place of the title text; an uploadable server logo shown in place of the server name; profile pictures, names or both for who is watching; a colour picker for every part of the marquee.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/atssuroe/jellyfin-marquee/releases/download/v1.1.0.0/marquee_1.1.0.0.zip",
+        "checksum": "4d68189371ff833a7c29a4ea25a86921",
+        "timestamp": "2026-12-08T12:00:00Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "First release: landscape and lobby (portrait) layouts, playing / paused / intermission / out-of-order states, live updates over Server-Sent Events, per-display pinning, optional display key and TMDB scores.",
         "targetAbi": "12.0.0.0",

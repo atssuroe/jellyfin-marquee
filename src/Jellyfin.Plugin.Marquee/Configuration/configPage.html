@@ -56,7 +56,22 @@
 
                 <div class="verticalSection">
                     <h3 class="sectionTitle">Content</h3>
-                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="HideUser" type="checkbox" is="emby-checkbox" /><span>Hide user names</span></label></div>
+                    <div class="selectContainer">
+                        <select id="TitleStyle" is="emby-select" label="Show or movie name">
+                            <option value="Text">Title text</option>
+                            <option value="ClearLogo">Clear logo (falls back to clear art, then text)</option>
+                            <option value="ClearArt">Clear art (falls back to clear logo, then text)</option>
+                        </select>
+                        <div class="fieldDescription">Clear logos and clear art come from Jellyfin's Logo and Art images; episodes use the series'.</div>
+                    </div>
+                    <div class="selectContainer">
+                        <select id="WatcherStyle" is="emby-select" label="Who is watching">
+                            <option value="Name">User name</option>
+                            <option value="Picture">Profile picture (name if there is none)</option>
+                            <option value="PictureAndName">Profile picture and name</option>
+                        </select>
+                    </div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="HideUser" type="checkbox" is="emby-checkbox" /><span>Hide who is watching</span></label></div>
                     <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="ShowYear" type="checkbox" is="emby-checkbox" /><span>Show the year after movie titles</span></label></div>
                     <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="ShowProgress" type="checkbox" is="emby-checkbox" /><span>Show a progress bar under the poster</span></label></div>
                     <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="PreferSeasonPosters" type="checkbox" is="emby-checkbox" /><span>Prefer season posters for episodes</span></label></div>
@@ -82,6 +97,28 @@
                             <option value="ComingSoon">"Coming Soon": recently added titles</option>
                         </select>
                     </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Server logo</h3>
+                    <p class="fieldDescription">Shown in place of the server name. PNG, JPEG, GIF or WebP, up to 4 MB; a transparent PNG looks best. It is saved as soon as you choose it.</p>
+                    <div id="ServerLogoPreview" style="display:none;margin:.5em 0 1em;padding:1em;background:#0E0A0A;border:1px solid #8A6416;border-radius:4px;width:max-content;max-width:100%">
+                        <img id="ServerLogoImage" alt="Server logo" style="display:block;max-height:80px;max-width:100%">
+                    </div>
+                    <div style="display:flex;gap:.6em;flex-wrap:wrap;align-items:center;margin-bottom:1em">
+                        <input id="ServerLogoFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none">
+                        <button is="emby-button" type="button" id="ServerLogoChoose" class="raised emby-button"><span>Upload logo…</span></button>
+                        <button is="emby-button" type="button" id="ServerLogoRemove" class="raised emby-button" style="display:none"><span>Remove logo</span></button>
+                        <span id="ServerLogoStatus" class="fieldDescription"></span>
+                    </div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="ShowServerLogo" type="checkbox" is="emby-checkbox" /><span>Show the logo instead of the server name</span></label></div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Colors</h3>
+                    <p class="fieldDescription">Each part of the marquee. Bevels, pleats and bulb sockets are shaded from the color you pick.</p>
+                    <div id="ColorFields" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(16em,1fr));gap:.4em 1.5em"></div>
+                    <button is="emby-button" type="button" id="ColorsReset" class="raised emby-button" style="margin-top:1em"><span>Reset all colors</span></button>
                 </div>
 
                 <div class="verticalSection">
@@ -128,7 +165,82 @@
             var numbers = ['IgnorePausedAfterMinutes', 'EpisodeMinVotes', 'BulbSpeedMs', 'DimAfterMinutes'];
             var checks = ['RequireDisplayKey', 'ShowMovies', 'ShowEpisodes', 'ShowVideos', 'ShowAllMediaTypes', 'HideUser', 'ShowYear',
                 'ShowProgress', 'PreferSeasonPosters', 'RuntimeShowsRemaining', 'LobbyInfoBoard', 'BulbsOff', 'BlurredBackdrop', 'SafeAreaInset'];
-            var selects = ['ScoreSource', 'IntermissionContent', 'DefaultLayout'];
+            var selects = ['ScoreSource', 'IntermissionContent', 'DefaultLayout', 'TitleStyle', 'WatcherStyle'];
+            checks.push('ShowServerLogo');
+            var colorFields = [
+                ['Background', 'Background (centre)', '#5A0F14'],
+                ['BackgroundEdge', 'Background (edges)', '#0E0A0A'],
+                ['Plate', 'Header plate', '#8E1B1F'],
+                ['PlateText', 'Header text ("NOW SHOWING")', '#D4A437'],
+                ['Trim', 'Frame trim', '#D4A437'],
+                ['Rail', 'Bulb rail', '#2C1414'],
+                ['BulbOn', 'Lit bulbs', '#FFF3C4'],
+                ['BulbGlow', 'Bulb glow', '#FFB547'],
+                ['BulbOff', 'Unlit bulbs', '#4A3A26'],
+                ['Curtain', 'Curtains', '#8E1B1F'],
+                ['Title', 'Title text', '#D4A437'],
+                ['Text', 'Episode lines and chips', '#F4EAD5'],
+                ['Muted', 'Who and where', '#B9A98A']
+            ];
+
+            (function buildColorFields() {
+                var box = page.querySelector('#ColorFields');
+                colorFields.forEach(function (f) {
+                    var row = document.createElement('label');
+                    row.style.cssText = 'display:flex;align-items:center;gap:.7em;padding:.35em 0;cursor:pointer';
+                    var input = document.createElement('input');
+                    input.type = 'color';
+                    input.id = 'Color' + f[0];
+                    input.style.cssText = 'width:3em;height:2em;padding:0;border:1px solid #8A6416;background:none;cursor:pointer';
+                    var text = document.createElement('span');
+                    text.textContent = f[1];
+                    var reset = document.createElement('a');
+                    reset.href = '#';
+                    reset.textContent = 'default';
+                    reset.style.cssText = 'margin-left:auto;font-size:.85em;opacity:.7';
+                    reset.addEventListener('click', function (e) { e.preventDefault(); input.value = f[2].toLowerCase(); });
+                    row.appendChild(input);
+                    row.appendChild(text);
+                    row.appendChild(reset);
+                    box.appendChild(row);
+                });
+            })();
+
+            function validColor(v, fallback) { return /^#[0-9a-f]{6}$/i.test(v || '') ? v : fallback; }
+
+            function authHeaders(extra) {
+                var h = { 'Authorization': 'MediaBrowser Token="' + ApiClient.accessToken() + '"' };
+                for (var k in extra) { h[k] = extra[k]; }
+                return h;
+            }
+
+            function showLogo(info) {
+                var preview = field('ServerLogoPreview');
+                if (info && info.exists) {
+                    // Fetched with the admin's token, so the preview works even when displays need a key.
+                    fetch(ApiClient.getUrl('Marquee/admin/server-logo/image'), { headers: authHeaders({}) })
+                        .then(function (r) { if (!r.ok) { throw new Error(); } return r.blob(); })
+                        .then(function (blob) {
+                            var img = field('ServerLogoImage');
+                            if (img.dataset.url) { URL.revokeObjectURL(img.dataset.url); }
+                            img.dataset.url = URL.createObjectURL(blob);
+                            img.src = img.dataset.url;
+                            preview.style.display = '';
+                        })['catch'](function () { preview.style.display = 'none'; });
+                    field('ServerLogoRemove').style.display = '';
+                } else {
+                    preview.style.display = 'none';
+                    field('ServerLogoRemove').style.display = 'none';
+                }
+            }
+
+            function loadLogo() {
+                fetch(ApiClient.getUrl('Marquee/admin/server-logo'), { headers: authHeaders({}) })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(showLogo)['catch'](function () { showLogo(null); });
+            }
+
+            function logoStatus(text) { field('ServerLogoStatus').textContent = text || ''; }
 
             function field(id) { return page.querySelector('#' + id); }
 
@@ -154,14 +266,53 @@
                     numbers.forEach(function (id) { field(id).value = config[id] != null ? config[id] : 0; });
                     checks.forEach(function (id) { field(id).checked = !!config[id]; });
                     selects.forEach(function (id) { field(id).value = config[id]; });
+                    var colors = config.Colors || {};
+                    colorFields.forEach(function (f) { field('Color' + f[0]).value = validColor(colors[f[0]], f[2]).toLowerCase(); });
                     updateLink(config);
                     Dashboard.hideLoadingMsg();
                 });
+                loadLogo();
                 ApiClient.getUsers().then(function (users) {
                     field('KnownUsers').textContent = users && users.length
                         ? 'Users on this server: ' + users.map(function (u) { return u.Name; }).join(', ') + '.'
                         : '';
                 })['catch'](function () { /* the hint is optional */ });
+            });
+
+            field('ServerLogoChoose').addEventListener('click', function () { field('ServerLogoFile').click(); });
+
+            field('ServerLogoFile').addEventListener('change', function () {
+                var file = this.files && this.files[0];
+                this.value = '';
+                if (!file) { return; }
+                if (file.size > 4 * 1024 * 1024) { logoStatus('The logo must be 4 MB or smaller.'); return; }
+                logoStatus('Uploading…');
+                fetch(ApiClient.getUrl('Marquee/admin/server-logo'), {
+                    method: 'POST',
+                    headers: authHeaders({ 'Content-Type': file.type || 'application/octet-stream' }),
+                    body: file
+                }).then(function (r) {
+                    return r.json()['catch'](function () { return {}; }).then(function (body) {
+                        if (!r.ok) { throw new Error(body.error || ('Upload failed (' + r.status + ')')); }
+                        return body;
+                    });
+                }).then(function (info) {
+                    logoStatus('Saved. Open displays update within a few seconds.');
+                    showLogo(info);
+                })['catch'](function (err) { logoStatus(err.message); });
+            });
+
+            field('ServerLogoRemove').addEventListener('click', function () {
+                fetch(ApiClient.getUrl('Marquee/admin/server-logo'), { method: 'DELETE', headers: authHeaders({}) })
+                    .then(function (r) {
+                        if (!r.ok) { throw new Error('Could not remove the logo (' + r.status + ')'); }
+                        logoStatus('Removed.');
+                        showLogo(null);
+                    })['catch'](function (err) { logoStatus(err.message); });
+            });
+
+            field('ColorsReset').addEventListener('click', function () {
+                colorFields.forEach(function (f) { field('Color' + f[0]).value = f[2].toLowerCase(); });
             });
 
             field('NewKey').addEventListener('click', function (e) {
@@ -177,6 +328,8 @@
                     numbers.forEach(function (id) { config[id] = parseInt(field(id).value, 10) || 0; });
                     checks.forEach(function (id) { config[id] = field(id).checked; });
                     selects.forEach(function (id) { config[id] = field(id).value; });
+                    config.Colors = config.Colors || {};
+                    colorFields.forEach(function (f) { config.Colors[f[0]] = validColor(field('Color' + f[0]).value, f[2]).toUpperCase(); });
                     if (config.BulbSpeedMs < 60 || config.BulbSpeedMs > 300) { config.BulbSpeedMs = 120; }
                     if (!config.DisplayKey) { config.DisplayKey = randomKey(); }
                     ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {

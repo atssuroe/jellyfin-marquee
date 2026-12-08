@@ -52,12 +52,23 @@ Episodes show the series poster (or the season poster, if preferred), series nam
 "Episodes 5–6", season 0 as "Specials"), episode title, runtime and TMDB score. Movies show title, year, runtime and
 score; other videos show title and runtime.
 
+**Title, viewer and server can be pictures.** The show or movie name can be drawn as its *clear logo* or *clear art*
+(Jellyfin's Logo and Art images; the series' for episodes), falling back to the other image and then to text. Who
+is watching can be a name, the user's Jellyfin profile picture, or both. An uploaded server logo replaces the server
+name.
+
+**Every part has a colour setting:** background, header plate and lettering, frame trim, bulb rail, lit bulbs, bulb
+glow, unlit bulbs, curtains, title text, episode lines and the who/where line. Bevels, curtain pleats and bulb
+sockets are shaded from the colour you pick.
+
 When several people are watching, each display shows the session that started most recently and **keeps it until it
 stops**, so it never flickers between viewers.
 
 ## Settings (Dashboard → Plugins → Marquee)
 
-Display key, which users / devices / media types to show, ignoring long-paused sessions, hiding user names, year,
+Title as text, clear logo or clear art; who is watching as name, profile picture or both; server logo upload (PNG,
+JPEG, GIF or WebP up to 4 MB, saved as soon as it is chosen) and whether it replaces the server name; a colour for each
+part of the marquee, with per-colour and all-colours reset. Also: display key, which users / devices / media types to show, ignoring long-paused sessions, hiding user names, year,
 progress bar, season posters, runtime vs. time left, score source and TMDB API key (v3 key or v4 read token), series
 score for episodes with few votes, Intermission content, default layout, lobby info board, bulb speed, bulbs off,
 blurred backdrop, safe-area inset and dimming. Saving the settings makes every open display reload itself.
@@ -71,9 +82,12 @@ blurred backdrop, safe-area inset and dimming. Saving the settings makes every o
 | `GET /Marquee/api/events` | Server-Sent Events: `state` per change, `heartbeat` every 15 s, `config` when settings change |
 | `GET /Marquee/api/poster/{itemId}?type=Primary&h=1920` | Poster resized by Jellyfin's image cache |
 | `GET /Marquee/api/backdrop/{itemId}` | Small, server-blurred backdrop |
+| `GET /Marquee/api/avatar/{userId}` | Profile picture of a user a display is showing |
+| `GET /Marquee/api/server-logo` | The uploaded server logo |
 | `GET /Marquee/api/health` | `200` with the plugin version |
+| `GET/POST/DELETE /Marquee/admin/server-logo` | Settings page only: needs a Jellyfin administrator login |
 
-The JSON carries only the documented fields — no session IPs, device ids or tokens — and the image routes only serve
+The JSON carries only the documented fields (plus `titleArtUrl`, `userImageUrl` and `serverLogoUrl` since 1.1) — no session IPs, device ids or tokens — and the image routes only serve
 images of titles a display is currently showing. Image URLs in the JSON are relative to the page (`api/poster/…`), so
 they work under any Base URL. If Jellyfin is reachable from the internet, turn on **Require the display key**.
 
@@ -101,7 +115,9 @@ metadata for [jprm](https://github.com/oddstr13/jellyfin-plugin-repository-manag
 | `src/…/Services/TmdbClient.cs` | Optional TMDB score lookup, 24 h cache, never blocks an update |
 | `src/…/Api/MarqueeController.cs` | The `/Marquee/` routes |
 | `src/…/Web/` | The page: `index.html`, `marquee.css`, `marquee.js` (vanilla, ~10 KB gzipped) and fonts |
-| `src/…/Configuration/` | Settings and the dashboard page |
+| `src/…/Services/ServerLogoStore.cs` | The uploaded server logo, in the plugin's data folder; only PNG / JPEG / GIF / WebP by their bytes (never SVG) |
+| `src/…/Api/MarqueeAdminController.cs` | Admin-only logo upload and removal |
+| `src/…/Configuration/` | Settings (including `ThemeColors`) and the dashboard page |
 
 ## Differences from the design bible
 

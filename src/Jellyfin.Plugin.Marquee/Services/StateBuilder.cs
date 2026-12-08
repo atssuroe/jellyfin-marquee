@@ -29,6 +29,8 @@ public sealed class StateBuilder
     private readonly IImageProcessor _imageProcessor;
     private readonly IServerApplicationHost _host;
     private readonly TmdbClient _tmdb;
+    private readonly ServerLogoStore _serverLogo;
+    private readonly IUserManager _userManager;
     private readonly ILogger<StateBuilder> _logger;
 
     public StateBuilder(
@@ -36,8 +38,12 @@ public sealed class StateBuilder
         IImageProcessor imageProcessor,
         IServerApplicationHost host,
         TmdbClient tmdb,
+        ServerLogoStore serverLogo,
+        IUserManager userManager,
         ILogger<StateBuilder> logger)
     {
+        _serverLogo = serverLogo;
+        _userManager = userManager;
         _libraryManager = libraryManager;
         _imageProcessor = imageProcessor;
         _host = host;
@@ -47,6 +53,32 @@ public sealed class StateBuilder
 
     /// <summary>Gets the server's friendly name (Dashboard, General), or the host name.</summary>
     public string ServerName => string.IsNullOrWhiteSpace(_host.FriendlyName) ? Environment.MachineName : _host.FriendlyName;
+
+    private static readonly ImageType[] LogoFirst = [ImageType.Logo, ImageType.Art];
+    private static readonly ImageType[] ArtFirst = [ImageType.Art, ImageType.Logo];
+
+    /// <summary>The server logo URL, when one is uploaded and the setting shows it.</summary>
+    public string? ServerLogoUrl(PluginConfiguration config) => config.ShowServerLogo ? _serverLogo.Url : null;
+
+    /// <summary>The path and MIME type of a user's profile picture, if they have one.</summary>
+    public (string Path, string MimeType)? UserImage(Guid userId)
+    {
+        var path = _userManager.GetUserById(userId)?.ProfileImage?.Path;
+        if (string.IsNullOrEmpty(path) || !File.Exists(path))
+        {
+            return null;
+        }
+
+        var mime = Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".png" => "image/png",
+            ".gif" => "image/gif",
+            ".webp" => "image/webp",
+            ".bmp" => "image/bmp",
+            _ => "image/jpeg",
+        };
+        return (path, mime);
+    }
 
     /// <summary>Builds the playing or paused state for a session. Image ids it references are added to <paramref name="imageIds"/>.</summary>
     public NowPlayingState BuildPlaying(SessionSnapshot snapshot, SessionInfo session, PluginConfiguration config, ISet<Guid> imageIds)
@@ -70,12 +102,20 @@ public sealed class StateBuilder
         title ??= FileTitle(item?.Path ?? dto?.Path) ?? "Feature Presentation";
 
         var (posterUrl, backdropUrl) = item is null ? (null, null) : ResolveImages(item, config, imageIds);
+        var titleArt = item is null ? null : ResolveTitleArt(item, config, imageIds);
+        var userName = config.HideUser ? null : NullIfEmpty(snapshot.UserName);
+        var userImageUrl = userName is not null && config.WatcherStyle != WatcherStyle.Name ? UserImageUrl(session, imageIds) : null;
 
         return new NowPlayingState
         {
             State = snapshot.IsPaused ? "paused" : "playing",
             Server = ServerName,
-            User = config.HideUser ? null : NullIfEmpty(snapshot.UserName),
+            ServerLogoUrl = ServerLogoUrl(config),
+            User = userName,
+            UserImageUrl = userImageUrl,
+            ShowUserName = userImageUrl is null || config.WatcherStyle != WatcherStyle.Picture,
+            TitleArtUrl = titleArt?.Url,
+            TitleArtType = titleArt?.Type.ToString(),
             Type = kind.ToString(),
             ItemKey = snapshot.ItemId.ToString("N", CultureInfo.InvariantCulture),
             GroupKey = (episode?.SeriesId is { } seriesId && seriesId != Guid.Empty ? seriesId : snapshot.ItemId).ToString("N", CultureInfo.InvariantCulture),
@@ -99,6 +139,7 @@ public sealed class StateBuilder
     {
         State = "intermission",
         Server = ServerName,
+        ServerLogoUrl = ServerLogoUrl(config),
         ComingSoon = config.IntermissionContent == IntermissionContent.ComingSoon && comingSoon is { Count: > 0 } ? comingSoon : null,
     };
 
@@ -156,7 +197,10 @@ public sealed class StateBuilder
             MaxHeight = maxHeight,
             Quality = 90,
             Blur = blur,
-            SupportedOutputFormats = acceptsWebp ? [ImageFormat.Webp, ImageFormat.Jpg] : [ImageFormat.Jpg],
+            // Clear logos and clear art are transparent: never flatten them to JPEG.
+            SupportedOutputFormats = type is ImageType.Logo or ImageType.Art
+                ? (acceptsWebp ? [ImageFormat.Webp, ImageFormat.Png] : [ImageFormat.Png])
+                : (acceptsWebp ? [ImageFormat.Webp, ImageFormat.Jpg] : [ImageFormat.Jpg]),
         };
 
         var (path, mimeType, _) = await _imageProcessor.ProcessImage(options).ConfigureAwait(false);
@@ -333,6 +377,45 @@ public sealed class StateBuilder
         }
 
         return (poster, backdrop);
+    }
+
+    /// <summary>Clear logo or clear art for the title: the series' for episodes, the item's otherwise.</summary>
+    private (string Url, ImageType Type)? ResolveTitleArt(BaseItem item, PluginConfiguration config, ISet<Guid> imageIds)
+    {
+        if (config.TitleStyle == TitleStyle.Text)
+        {
+            return null;
+        }
+
+        var owners = item is Episode episode ? new BaseItem?[] { episode.Series, episode.Season } : new BaseItem?[] { item };
+        var order = config.TitleStyle == TitleStyle.ClearArt ? ArtFirst : LogoFirst;
+        foreach (var type in order)
+        {
+            foreach (var owner in owners)
+            {
+                var info = owner?.GetImageInfo(type, 0);
+                if (owner is null || info is null || !info.IsLocalFile)
+                {
+                    continue;
+                }
+
+                imageIds.Add(owner.Id);
+                return (ImageUrl("poster", owner, type, info), type);
+            }
+        }
+
+        return null;
+    }
+
+    private string? UserImageUrl(SessionInfo session, ISet<Guid> imageIds)
+    {
+        if (session.UserId == Guid.Empty || string.IsNullOrEmpty(session.UserPrimaryImageTag))
+        {
+            return null;
+        }
+
+        imageIds.Add(session.UserId);
+        return "api/avatar/" + session.UserId.ToString("N", CultureInfo.InvariantCulture) + "?tag=" + Uri.EscapeDataString(session.UserPrimaryImageTag);
     }
 
     private string ImageUrl(string route, BaseItem owner, ImageType type, ItemImageInfo info)

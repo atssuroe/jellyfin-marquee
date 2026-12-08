@@ -12,6 +12,7 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         serviceCollection.AddSingleton<TmdbClient>();
+        serviceCollection.AddSingleton<ServerLogoStore>();
         serviceCollection.AddSingleton<SessionWatcher>();
         serviceCollection.AddSingleton<StateBuilder>();
         serviceCollection.AddSingleton<NowPlayingService>();

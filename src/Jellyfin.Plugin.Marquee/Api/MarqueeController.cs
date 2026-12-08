@@ -42,11 +42,13 @@ public sealed class MarqueeController : ControllerBase
 
     private readonly NowPlayingService _nowPlaying;
     private readonly StateBuilder _builder;
+    private readonly ServerLogoStore _serverLogo;
 
-    public MarqueeController(NowPlayingService nowPlaying, StateBuilder builder)
+    public MarqueeController(NowPlayingService nowPlaying, StateBuilder builder, ServerLogoStore serverLogo)
     {
         _nowPlaying = nowPlaying;
         _builder = builder;
+        _serverLogo = serverLogo;
     }
 
     private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
@@ -184,6 +186,8 @@ public sealed class MarqueeController : ControllerBase
             null or "" or "Primary" => ImageType.Primary,
             "Thumb" => ImageType.Thumb,
             "Backdrop" => ImageType.Backdrop,
+            "Logo" => ImageType.Logo,
+            "Art" => ImageType.Art,
             _ => (ImageType?)null,
         };
 
@@ -196,6 +200,43 @@ public sealed class MarqueeController : ControllerBase
     [HttpGet("api/backdrop/{itemId}")]
     public Task<IActionResult> Backdrop([FromRoute] Guid itemId, [FromQuery] string? key) =>
         Image(itemId, ImageType.Backdrop, 360, 14, key);
+
+    /// <summary>The profile picture of a user a display is showing now (and of no one else).</summary>
+    [HttpGet("api/avatar/{userId}")]
+    public IActionResult Avatar([FromRoute] Guid userId, [FromQuery] string? key)
+    {
+        if (!KeyOk(key))
+        {
+            return Unauthorized();
+        }
+
+        if (!_nowPlaying.IsImageAllowed(userId) || _builder.UserImage(userId) is not { } image)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        return PhysicalFile(image.Path, image.MimeType);
+    }
+
+    /// <summary>The uploaded server logo.</summary>
+    [HttpGet("api/server-logo")]
+    public IActionResult ServerLogo([FromQuery] string? key)
+    {
+        if (!KeyOk(key))
+        {
+            return Unauthorized();
+        }
+
+        if (_serverLogo.Current is not { } logo || !System.IO.File.Exists(logo.Path))
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return PhysicalFile(logo.Path, logo.MimeType);
+    }
 
     /// <summary>200 with the plugin version. The page uses it to tell "server down" from "stream dropped".</summary>
     [HttpGet("api/health")]
@@ -220,6 +261,7 @@ public sealed class MarqueeController : ControllerBase
         runtimeShowsRemaining = config.RuntimeShowsRemaining,
         dimAfterMinutes = Math.Max(0, config.DimAfterMinutes),
         intermissionContent = config.IntermissionContent == IntermissionContent.ComingSoon ? "comingSoon" : "curtain",
+        colors = (config.Colors ?? new ThemeColors()).ToPage(),
     };
 
     private static string ReadText(string name)

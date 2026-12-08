@@ -18,10 +18,11 @@ jobs:
         run: dotnet test Jellyfin.Plugin.Marquee.slnx -c Release --no-build
       - name: Package
         run: |
-          mkdir -p artifacts/Marquee
-          cp src/Jellyfin.Plugin.Marquee/bin/Release/net10.0/Jellyfin.Plugin.Marquee.dll artifacts/Marquee/
-          cd artifacts && zip -r marquee_1.0.0.0.zip Marquee
+          VERSION=$(sed -n 's/^version: "\(.*\)"/\1/p' build.yaml)
+          mkdir -p artifacts
+          cp src/Jellyfin.Plugin.Marquee/bin/Release/net10.0/Jellyfin.Plugin.Marquee.dll artifacts/
+          cd artifacts && zip -X marquee_${VERSION}.zip Jellyfin.Plugin.Marquee.dll && md5sum marquee_${VERSION}.zip
       - uses: actions/upload-artifact@v4
         with:
           name: marquee-plugin
-          path: artifacts/marquee_1.0.0.0.zip
+          path: artifacts/marquee_*.zip

@@ -25,6 +25,32 @@ public enum IntermissionContent
     ComingSoon,
 }
 
+/// <summary>How the show or movie name is drawn.</summary>
+public enum TitleStyle
+{
+    /// <summary>The name as text, in Playfair Display.</summary>
+    Text,
+
+    /// <summary>The clear logo (transparent title treatment); clear art, then text, if there is none.</summary>
+    ClearLogo,
+
+    /// <summary>The clear art; clear logo, then text, if there is none.</summary>
+    ClearArt,
+}
+
+/// <summary>How the watching user is shown.</summary>
+public enum WatcherStyle
+{
+    /// <summary>"Watching: Alex".</summary>
+    Name,
+
+    /// <summary>The user's profile picture only (the name if they have none).</summary>
+    Picture,
+
+    /// <summary>Profile picture and name.</summary>
+    PictureAndName,
+}
+
 /// <summary>Marquee's settings, edited on its dashboard page.</summary>
 public class PluginConfiguration : BasePluginConfiguration
 {
@@ -63,6 +89,18 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether user names are hidden.</summary>
     public bool HideUser { get; set; }
+
+    /// <summary>Gets or sets how the show or movie name is drawn.</summary>
+    public TitleStyle TitleStyle { get; set; } = TitleStyle.Text;
+
+    /// <summary>Gets or sets how the watching user is shown.</summary>
+    public WatcherStyle WatcherStyle { get; set; } = WatcherStyle.Name;
+
+    /// <summary>Gets or sets a value indicating whether an uploaded server logo replaces the server name.</summary>
+    public bool ShowServerLogo { get; set; } = true;
+
+    /// <summary>Gets or sets the colours of the marquee's parts (see <see cref="ThemeColors"/>). Unset or invalid entries use the defaults.</summary>
+    public ThemeColors Colors { get; set; } = new();
 
     /// <summary>Gets or sets a value indicating whether the movie year follows the title.</summary>
     public bool ShowYear { get; set; } = true;

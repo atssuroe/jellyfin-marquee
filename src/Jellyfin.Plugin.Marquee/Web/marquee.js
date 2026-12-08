@@ -39,6 +39,7 @@
   var el = {
     title: $('.title', info),
     titleText: $('.title-text', info),
+    titleArt: $('.title-art', info),
     year: $('.year', info),
     episode: $('.l-episode', info),
     eptitle: $('.l-eptitle', info),
@@ -63,6 +64,7 @@
   var stopTimer = null, flashTimer = null, swapTimer = null, riseTimer = null, comingTimer = null, dimTimer = null;
   var comingList = null, comingIdx = 0;
 
+  applyColors(cfg.colors || {});
   stage.style.setProperty('--step', clamp(+cfg.bulbSpeedMs || 120, 60, 300) + 'ms');
   if (cfg.bulbsOff) { stage.classList.add('bulbs-off'); }
   if (cfg.showProgress) { stage.classList.add('show-progress'); }
@@ -134,6 +136,65 @@
     if (m < 60) { return m + ' min'; }
     var h = Math.floor(m / 60), r = m % 60;
     return r ? h + ' h ' + r + ' min' : h + ' h';
+  }
+
+  // ---------------------------------------------------------------- colours
+
+  function hexToRgb(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) { return null; }
+    var n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  // Mixes a colour towards white (t > 0) or black (t < 0).
+  function shade(rgb, t) {
+    var target = t > 0 ? 255 : 0, a = Math.abs(t);
+    var out = rgb.map(function (c) { return Math.round(c + (target - c) * a); });
+    return '#' + out.map(function (c) { return (c < 16 ? '0' : '') + c.toString(16); }).join('');
+  }
+
+  // The settings page sends one colour per part; bevels, pleats and sockets are derived from it. A colour equal to
+  // the design default leaves the stylesheet's hand-picked shades alone.
+  function applyColors(colors) {
+    var COLOR_DEFAULTS = {
+      background: '#5A0F14', backgroundEdge: '#0E0A0A', plate: '#8E1B1F', plateText: '#D4A437', trim: '#D4A437',
+      rail: '#2C1414', bulbOn: '#FFF3C4', bulbGlow: '#FFB547', bulbOff: '#4A3A26', curtain: '#8E1B1F',
+      title: '#D4A437', text: '#F4EAD5', muted: '#B9A98A'
+    };
+    var root = document.documentElement.style;
+    function set(name, value) { root.setProperty(name, value); }
+    Object.keys(COLOR_DEFAULTS).forEach(function (key) {
+      var hex = colors[key];
+      var rgb = hexToRgb(hex);
+      if (!rgb || hex.toUpperCase() === COLOR_DEFAULTS[key]) { return; }
+      switch (key) {
+        case 'background':
+          set('--velvet-red', hex); set('--bg-mid', shade(rgb, -0.43));
+          set('--inner-hi', shade(rgb, -0.18)); set('--inner-mid', shade(rgb, -0.62));
+          break;
+        case 'backgroundEdge': set('--velvet-black', hex); break;
+        case 'plate':
+          set('--marquee-red', hex); set('--plate-hi', shade(rgb, 0.14)); set('--plate-lo', shade(rgb, -0.26));
+          set('--plate-rgb', rgb.join(', '));
+          set('--ph-1', shade(rgb, -0.14)); set('--ph-2', shade(rgb, -0.57)); set('--ph-3', shade(rgb, -0.8));
+          break;
+        case 'plateText': set('--plate-text', hex); break;
+        case 'trim': set('--gold-mid', hex); set('--gold-hi', shade(rgb, 0.5)); set('--gold-lo', shade(rgb, -0.35)); break;
+        case 'rail': set('--rail-hi', hex); set('--rail-lo', shade(rgb, -0.48)); break;
+        case 'bulbOn': set('--bulb-on', hex); break;
+        case 'bulbGlow': set('--bulb-glow', hex); set('--bulb-glow-a', 'rgba(' + rgb.join(', ') + ', 0.75)'); break;
+        case 'bulbOff': set('--bulb-off', hex); set('--bulb-off-hi', shade(rgb, 0.2)); set('--bulb-off-lo', shade(rgb, -0.48)); break;
+        case 'curtain':
+          set('--curtain-1', shade(rgb, -0.48)); set('--curtain-2', hex); set('--curtain-3', shade(rgb, 0.15));
+          set('--curtain-4', shade(rgb, -0.25)); set('--curtain-5', shade(rgb, -0.58)); set('--curtain-bg', shade(rgb, -0.82));
+          set('--valance-hi', shade(rgb, 0.12)); set('--valance-lo', shade(rgb, -0.22));
+          break;
+        case 'title': set('--title', hex); break;
+        case 'text': set('--ivory', hex); break;
+        case 'muted': set('--muted', hex); break;
+      }
+    });
   }
 
   // ---------------------------------------------------------------- layout
@@ -423,23 +484,21 @@
 
   // What each line says, for the current layout.
   function infoModel(s) {
-    var m = { title: '', year: '', episode: '', eptitle: '', chips: [], chipText: '', who: '', where: '' };
+    var m = { title: '', titleArt: null, year: '', episode: '', eptitle: '', chips: [], person: null, place: null, lobbyMeta: false };
     var lobby = geo.mode === 'lobby';
     if (s.state === 'playing' || s.state === 'paused') {
       m.title = s.title || '';
+      m.titleArt = s.titleArtUrl || null;
       m.year = s.year ? '(' + s.year + ')' : '';
       m.chips = chipsFor(s);
+      m.person = s.user ? { name: s.user, image: s.userImageUrl || null, showName: s.showUserName !== false } : null;
+      m.place = placeFor(s);
       if (s.type === 'Episode') {
         var ep = episodeParts(s);
         if (lobby) { m.episode = ep.code; } else { m.episode = ep.long; m.eptitle = ep.quoted; }
       }
-      if (lobby) {
-        m.chipText = [s.user, s.server].filter(Boolean).join(' · ');
-        if (geo.compact && m.episode) { m.chips.unshift({ text: m.episode, plain: true }); m.episode = ''; }
-      } else {
-        m.who = s.user ? 'Watching: ' + s.user : '';
-        m.where = s.server ? (s.user ? 'on ' : 'On ') + s.server : '';
-      }
+      m.lobbyMeta = lobby;
+      if (lobby && geo.compact && m.episode) { m.chips.unshift({ text: m.episode, plain: true }); m.episode = ''; }
     } else if (s.state === 'intermission') {
       var item = s.comingSoon && s.comingSoon.length ? s.comingSoon[comingIdx % s.comingSoon.length] : null;
       if (item) {
@@ -450,7 +509,8 @@
         m.eptitle = 'The next feature will begin shortly.';
         if (lobby) { m.episode = m.eptitle; m.eptitle = ''; }
       }
-      if (lobby) { m.chipText = s.server || ''; } else { m.where = s.server ? 'On ' + s.server : ''; }
+      m.place = placeFor(s);
+      m.lobbyMeta = lobby;
     } else if (s.state === 'error') {
       m.eptitle = 'We are experiencing technical difficulties.';
       if (lobby) { m.episode = m.eptitle; m.eptitle = ''; }
@@ -458,11 +518,80 @@
     return m;
   }
 
+  function placeFor(s) {
+    if (!s.server && !s.serverLogoUrl) { return null; }
+    return { name: s.server || '', logo: s.serverLogoUrl || null };
+  }
+
+  // Clear logo / clear art replaces the title text once it has loaded; the text stays for screen readers and comes
+  // back if the image fails.
   function fillTop(m) {
     el.titleText.textContent = m.title;
     el.year.textContent = m.year;
     el.title.style.display = m.title ? '' : 'none';
+    var art = el.titleArt;
+    if (!m.titleArt) {
+      art.hidden = true;
+      art.removeAttribute('src');
+      el.title.classList.remove('has-art');
+      return;
+    }
+    var h = clamp(Math.ceil(240 * geo.u * (window.devicePixelRatio || 1) / 60) * 60, 120, 1080);
+    var src = withParams(m.titleArt, { h: h, key: params.key });
+    if (art.getAttribute('src') === src) { return; }
+    art.alt = m.title;
+    art.onload = function () { art.hidden = false; el.title.classList.add('has-art'); fitTitle(); };
+    art.onerror = function () { art.hidden = true; el.title.classList.remove('has-art'); fitTitle(); };
+    art.hidden = true;
+    el.title.classList.remove('has-art');
+    art.src = src;
   }
+
+  function img(cls, src, alt) {
+    var i = document.createElement('img');
+    i.className = cls;
+    i.alt = alt;
+    i.decoding = 'async';
+    i.src = withParams(src, { key: params.key });
+    return i;
+  }
+
+  // "Watching: [picture] Alex": the picture, the name, or both, as the settings say.
+  function personNode(person, label) {
+    var span = document.createElement('span');
+    span.className = label ? 'who' : 'chip-person';
+    if (label) { span.appendChild(document.createTextNode(label)); }
+    var named = person.showName || !person.image;
+    if (person.image) {
+      var pic = img('avatar', person.image, person.name);
+      pic.onerror = function () {
+        if (pic.parentNode) { pic.parentNode.removeChild(pic); }
+        if (!named) { span.appendChild(document.createTextNode(person.name)); }
+      };
+      span.appendChild(pic);
+    }
+    if (named) { span.appendChild(document.createTextNode(person.name)); }
+    return span;
+  }
+
+  // "on Basement-Jellyfin", or the uploaded server logo in its place.
+  function placeNode(place, label, cls) {
+    var span = document.createElement('span');
+    span.className = cls;
+    if (label) { span.appendChild(document.createTextNode(label)); }
+    if (place.logo) {
+      var logo = img('server-logo', place.logo, place.name || 'Server logo');
+      logo.onerror = function () {
+        if (logo.parentNode) { logo.parentNode.removeChild(logo); }
+        span.appendChild(document.createTextNode(place.name));
+      };
+      span.appendChild(logo);
+    } else {
+      span.appendChild(document.createTextNode(place.name));
+    }
+    return span;
+  }
+
 
   function fillRest(m) {
     el.episode.textContent = m.episode;
@@ -474,14 +603,23 @@
       span.textContent = c.text;
       el.chips.appendChild(span);
     });
-    if (m.chipText) {
-      var t = document.createElement('span');
-      t.className = 'chip-text';
-      t.textContent = m.chipText;
-      el.chips.appendChild(t);
+    var footer = $('.footer', info);
+    footer.innerHTML = '';
+    if (m.lobbyMeta) {
+      // Lobby: "Alex · Basement-Jellyfin" at the end of the chip line.
+      if (m.person) { el.chips.appendChild(personNode(m.person, '')); }
+      if (m.person && m.place) {
+        var dot = document.createElement('span');
+        dot.className = 'chip-person';
+        dot.textContent = '·';
+        el.chips.appendChild(dot);
+      }
+      if (m.place) { el.chips.appendChild(placeNode(m.place, '', 'chip-person')); }
+    } else {
+      if (m.person) { footer.appendChild(personNode(m.person, 'Watching:')); }
+      if (m.place) { footer.appendChild(placeNode(m.place, m.person ? 'on' : 'On', 'where')); }
     }
-    el.who.textContent = m.who;
-    el.where.textContent = m.where;
+
   }
 
   // how: 'rise' (new title: lines rise 12 px and fade in, staggered 80 ms), 'swap' (next episode: only the

@@ -16,7 +16,16 @@ public sealed record NowPlayingState
 
     public string? Server { get; init; }
 
+    /// <summary>The uploaded server logo, shown in place of the server name when set.</summary>
+    public string? ServerLogoUrl { get; init; }
+
     public string? User { get; init; }
+
+    /// <summary>The user's profile picture, when the watcher style asks for one and the user has one.</summary>
+    public string? UserImageUrl { get; init; }
+
+    /// <summary>False when only the picture should show (the name is still sent, for alt text).</summary>
+    public bool ShowUserName { get; init; } = true;
 
     /// <summary>Jellyfin's item kind: Movie, Episode, Video, ...</summary>
     public string? Type { get; init; }
@@ -28,6 +37,12 @@ public sealed record NowPlayingState
     public string? GroupKey { get; init; }
 
     public string? Title { get; init; }
+
+    /// <summary>Clear logo or clear art drawn in place of the title text, when the title style asks for one. <see cref="Title"/> stays the alt text.</summary>
+    public string? TitleArtUrl { get; init; }
+
+    /// <summary>Logo or Art: which kind <see cref="TitleArtUrl"/> is.</summary>
+    public string? TitleArtType { get; init; }
 
     public int? Year { get; init; }
 
