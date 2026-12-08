@@ -347,7 +347,22 @@
   function fitTitle() {
     el.title.classList.remove('shrink');
     if (geo.mode === 'lobby' && el.title.scrollWidth > el.title.clientWidth + 1) { el.title.classList.add('shrink'); }
+    fitTitleArt();
   }
+
+  // A clear logo gets whatever height the info panel has left after the other lines, so a tall, stacked logo can
+  // never spill over the poster.
+  function fitTitleArt() {
+    var art = el.titleArt;
+    art.style.maxHeight = '';
+    if (art.hidden || !info.clientHeight || info.classList.contains('art-board')) { return; }
+    var preferred = art.getBoundingClientRect().height;
+    var others = info.scrollHeight - preferred;
+    var room = info.clientHeight - others - 8 * geo.u;
+    if (room < preferred) { art.style.maxHeight = Math.max(48 * geo.u, room) + 'px'; }
+  }
+
+  var failedArt = {};
 
   // ---------------------------------------------------------------- header, bulbs
 
@@ -453,16 +468,16 @@
 
   function scoreBand(score) { return score >= 7 ? 'good' : score >= 5 ? 'mid' : 'bad'; }
 
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
   function episodeParts(s) {
-    var season = s.season === 0 ? 'Specials' : s.season != null ? 'Season ' + s.season : '';
     var range = s.episodeEnd != null && s.episodeEnd !== s.episode;
-    var ep = s.episode == null ? '' : range ? 'Episodes ' + s.episode + '–' + s.episodeEnd : 'Episode ' + s.episode;
-    var shortSeason = s.season === 0 ? 'Specials' : s.season != null ? 'S' + s.season : '';
-    var shortEp = s.episode == null ? '' : 'E' + s.episode + (range ? '–' + s.episodeEnd : '');
+    var shortSeason = s.season != null ? 'S' + pad2(s.season) : '';
+    var shortEp = s.episode == null ? '' : 'E' + pad2(s.episode) + (range ? '–E' + pad2(s.episodeEnd) : '');
+    var shortCode = shortSeason + shortEp;
     var quoted = s.episodeTitle ? '“' + s.episodeTitle + '”' : '';
     return {
-      long: [season, ep].filter(Boolean).join(' · '),
-      code: [shortSeason, shortEp, quoted].filter(Boolean).join(' · '),
+      short: shortCode,
       quoted: quoted
     };
   }
@@ -484,7 +499,7 @@
 
   // What each line says, for the current layout.
   function infoModel(s) {
-    var m = { title: '', titleArt: null, year: '', episode: '', eptitle: '', chips: [], person: null, place: null, lobbyMeta: false };
+    var m = { title: '', titleArt: null, year: '', episode: '', eptitle: '', chips: [], person: null, place: null, lobbyMeta: false, artBoard: false };
     var lobby = geo.mode === 'lobby';
     if (s.state === 'playing' || s.state === 'paused') {
       m.title = s.title || '';
@@ -493,9 +508,13 @@
       m.chips = chipsFor(s);
       m.person = s.user ? { name: s.user, image: s.userImageUrl || null, showName: s.showUserName !== false } : null;
       m.place = placeFor(s);
+      // Lobby with a clear logo: three columns (who on where | logo | episode lines and chips) in the same board.
+      m.artBoard = lobby && !geo.compact && !!m.titleArt && !failedArt[m.titleArt];
       if (s.type === 'Episode') {
         var ep = episodeParts(s);
-        if (lobby) { m.episode = ep.code; } else { m.episode = ep.long; m.eptitle = ep.quoted; }
+        // The S01E02 code is a box like the runtime chip; the episode name gets its own line.
+        if (ep.short) { m.chips.unshift({ text: ep.short }); }
+        if (lobby && !m.artBoard) { m.episode = ep.quoted; } else { m.eptitle = ep.quoted; }
       }
       m.lobbyMeta = lobby;
       if (lobby && geo.compact && m.episode) { m.chips.unshift({ text: m.episode, plain: true }); m.episode = ''; }
@@ -526,6 +545,7 @@
   // Clear logo / clear art replaces the title text once it has loaded; the text stays for screen readers and comes
   // back if the image fails.
   function fillTop(m) {
+    info.classList.toggle('art-board', !!m.artBoard);
     el.titleText.textContent = m.title;
     el.year.textContent = m.year;
     el.title.style.display = m.title ? '' : 'none';
@@ -541,10 +561,23 @@
     if (art.getAttribute('src') === src) { return; }
     art.alt = m.title;
     art.onload = function () { art.hidden = false; el.title.classList.add('has-art'); fitTitle(); };
-    art.onerror = function () { art.hidden = true; el.title.classList.remove('has-art'); fitTitle(); };
+    art.onerror = function () {
+      art.hidden = true;
+      el.title.classList.remove('has-art');
+      // Back to the text title (and, in lobby mode, the stacked board).
+      failedArt[m.titleArt] = true;
+      if (current) { renderInfo(current, 'none'); }
+    };
     art.hidden = true;
     el.title.classList.remove('has-art');
     art.src = src;
+  }
+
+  // Words get their own element so the flex gap spaces them from pictures and other words.
+  function textSpan(text) {
+    var t = document.createElement('span');
+    t.textContent = text;
+    return t;
   }
 
   function img(cls, src, alt) {
@@ -557,10 +590,10 @@
   }
 
   // "Watching: [picture] Alex": the picture, the name, or both, as the settings say.
-  function personNode(person, label) {
+  function personNode(person, label, cls) {
     var span = document.createElement('span');
-    span.className = label ? 'who' : 'chip-person';
-    if (label) { span.appendChild(document.createTextNode(label)); }
+    span.className = cls || (label ? 'who' : 'chip-person');
+    if (label) { span.appendChild(textSpan(label)); }
     var named = person.showName || !person.image;
     if (person.image) {
       var pic = img('avatar', person.image, person.name);
@@ -578,7 +611,7 @@
   function placeNode(place, label, cls) {
     var span = document.createElement('span');
     span.className = cls;
-    if (label) { span.appendChild(document.createTextNode(label)); }
+    if (label) { span.appendChild(textSpan(label)); }
     if (place.logo) {
       var logo = img('server-logo', place.logo, place.name || 'Server logo');
       logo.onerror = function () {
@@ -605,20 +638,12 @@
     });
     var footer = $('.footer', info);
     footer.innerHTML = '';
-    if (m.lobbyMeta) {
-      // Lobby: "Alex · Basement-Jellyfin" at the end of the chip line.
-      if (m.person) { el.chips.appendChild(personNode(m.person, '')); }
-      if (m.person && m.place) {
-        var dot = document.createElement('span');
-        dot.className = 'chip-person';
-        dot.textContent = '·';
-        el.chips.appendChild(dot);
-      }
-      if (m.place) { el.chips.appendChild(placeNode(m.place, '', 'chip-person')); }
-    } else {
-      if (m.person) { footer.appendChild(personNode(m.person, 'Watching:')); }
-      if (m.place) { footer.appendChild(placeNode(m.place, m.person ? 'on' : 'On', 'where')); }
-    }
+    // "[Alex] on [server]": in the footer (landscape, and the left column of the lobby logo board), or at the end
+    // of the chip line (lobby).
+    var target = m.lobbyMeta && !m.artBoard ? el.chips : footer;
+    var cls = m.lobbyMeta && !m.artBoard ? 'chip-person' : 'who';
+    if (m.person) { target.appendChild(personNode(m.person, '', cls)); }
+    if (m.place) { target.appendChild(placeNode(m.place, m.person ? 'on' : '', cls)); }
 
   }
 

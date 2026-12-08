@@ -48,8 +48,8 @@ Example for a hallway TV outside the theater room:
 - **Out of Order** — Jellyfin unreachable for 60 s: only the corner bulbs flicker.
 - A small "reconnecting" pip while the live stream is down; the last state stays on screen.
 
-Episodes show the series poster (or the season poster, if preferred), series name, season and episode (doubles as
-"Episodes 5–6", season 0 as "Specials"), episode title, runtime and TMDB score. Movies show title, year, runtime and
+Episodes show the series poster (or the season poster, if preferred), series name, season and episode as a boxed code
+matching the runtime box (S01E02; doubles as S01E05–E06, specials as S00E01), episode title, runtime and TMDB score. Movies show title, year, runtime and
 score; other videos show title and runtime.
 
 **Title, viewer and server can be pictures.** The show or movie name can be drawn as its *clear logo* or *clear art*

@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.1.1.0",
+        "changelog": "Portrait (lobby) clear logo layout: logo centred, episode details on the right, who is watching and the server on the left, without shrinking the poster. Season and episode shown as S01E02 in a box matching the runtime. The \"Watching:\" label is gone.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/atssuroe/jellyfin-marquee/releases/download/v1.1.1.0/marquee_1.1.1.0.zip",
+        "checksum": "fc24e770d2c79bbaa28ea5cb653af3c7",
+        "timestamp": "2026-12-08T00:00:00Z"
+      },
+      {
         "version": "1.1.0.0",
         "changelog": "Clear logo or clear art in place of the title text; an uploadable server logo shown in place of the server name; profile pictures, names or both for who is watching; a colour picker for every part of the marquee.",
         "targetAbi": "12.0.0.0",
