@@ -43,9 +43,11 @@ public sealed class MarqueeController : ControllerBase
     private readonly NowPlayingService _nowPlaying;
     private readonly StateBuilder _builder;
     private readonly ServerLogoStore _serverLogo;
+    private readonly FanartClient _fanart;
 
-    public MarqueeController(NowPlayingService nowPlaying, StateBuilder builder, ServerLogoStore serverLogo)
+    public MarqueeController(NowPlayingService nowPlaying, StateBuilder builder, ServerLogoStore serverLogo, FanartClient fanart)
     {
+        _fanart = fanart;
         _nowPlaying = nowPlaying;
         _builder = builder;
         _serverLogo = serverLogo;
@@ -194,6 +196,25 @@ public sealed class MarqueeController : ControllerBase
         return imageType is null
             ? Task.FromResult<IActionResult>(BadRequest())
             : Image(itemId, imageType.Value, Math.Clamp(h ?? 1080, 120, 2160), null, key);
+    }
+
+    /// <summary>A fanart.tv image the server chose for a display (opaque token), downloaded once and kept on disk.</summary>
+    [HttpGet("api/fanart/{token}")]
+    public async Task<IActionResult> Fanart([FromRoute] string token, [FromQuery] string? key)
+    {
+        if (!KeyOk(key))
+        {
+            return Unauthorized();
+        }
+
+        if (token.Length != 32 || !token.All(Uri.IsHexDigit) || await _fanart.GetImageAsync(token).ConfigureAwait(false) is not { } image)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return PhysicalFile(image.Path, image.MimeType);
     }
 
     /// <summary>The backdrop, small and blurred on the server so low-end tablets need no CSS blur.</summary>

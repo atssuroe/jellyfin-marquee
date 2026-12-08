@@ -66,6 +66,14 @@ the runtime stack in the bottom-right corner.
 glow, unlit bulbs, curtains, title text, episode lines and the who/where line. Bevels, curtain pleats and bulb
 sockets are shaded from the colour you pick.
 
+**High-resolution artwork from fanart.tv (optional).** With a fanart.tv API key, posters (and season posters, if
+preferred) and clear logos / clear art come from fanart.tv when it has them: 1000×1426 posters, 800×310 HD logos and
+1000×562 HD clear art, in your preferred language, then English, then text-free, most liked first. Series are looked
+up by their TVDB id, movies by TMDB id (then IMDb). Lookups run in the background and are cached for 24 hours; images
+are downloaded once into the plugin's data folder (the newest 300 are kept) and served from there, so displays never
+contact fanart.tv and the key stays on the server. Until fanart.tv answers, or when it has nothing, Jellyfin's own
+images are used.
+
 When several people are watching, each display shows the session that started most recently and **keeps it until it
 stops**, so it never flickers between viewers.
 
@@ -75,7 +83,8 @@ Title as text, clear logo or clear art; who is watching as name, profile picture
 JPEG, GIF or WebP up to 4 MB, saved as soon as it is chosen) and whether it replaces the server name; a colour for each
 part of the marquee, with per-colour and all-colours reset. Also: display key, which users / devices / media types to show, ignoring long-paused sessions, hiding user names, year,
 progress bar, season posters, runtime vs. time left, score source and TMDB API key (v3 key or v4 read token), series
-score for episodes with few votes, Intermission content, default layout, lobby info board, bulb speed, bulbs off,
+score for episodes with few votes, fanart.tv artwork (API key, optional personal key, posters and/or clear logos/art,
+language), Intermission content, default layout, lobby info board, bulb speed, bulbs off,
 blurred backdrop, safe-area inset and dimming. Saving the settings makes every open display reload itself.
 
 ## Endpoints (all under `/Marquee/`, anonymous, read-only)
@@ -89,6 +98,7 @@ blurred backdrop, safe-area inset and dimming. Saving the settings makes every o
 | `GET /Marquee/api/backdrop/{itemId}` | Small, server-blurred backdrop |
 | `GET /Marquee/api/avatar/{userId}` | Profile picture of a user a display is showing |
 | `GET /Marquee/api/server-logo` | The uploaded server logo |
+| `GET /Marquee/api/fanart/{token}` | A fanart.tv image the server chose for a display (opaque token) |
 | `GET /Marquee/api/health` | `200` with the plugin version |
 | `GET/POST/DELETE /Marquee/admin/server-logo` | Settings page only: needs a Jellyfin administrator login |
 

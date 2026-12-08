@@ -123,6 +123,24 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the TMDB vote count under which an episode shows its series' score instead. 0: always the episode's own.</summary>
     public int EpisodeMinVotes { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether posters and clear logos/art come from fanart.tv when it has them (Jellyfin's own images otherwise).</summary>
+    public bool UseFanart { get; set; }
+
+    /// <summary>Gets or sets the fanart.tv project API key. Empty: no lookups.</summary>
+    public string FanartApiKey { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the optional fanart.tv personal (client) key, which gets newer images sooner.</summary>
+    public string FanartClientKey { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether fanart.tv supplies the poster.</summary>
+    public bool FanartPosters { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether fanart.tv supplies the clear logo and clear art.</summary>
+    public bool FanartTitleArt { get; set; } = true;
+
+    /// <summary>Gets or sets the preferred artwork language (two letters); English and text-free images come next.</summary>
+    public string FanartLanguage { get; set; } = "en";
+
     /// <summary>Gets or sets what Intermission shows.</summary>
     public IntermissionContent IntermissionContent { get; set; } = IntermissionContent.Curtain;
 

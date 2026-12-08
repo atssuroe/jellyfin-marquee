@@ -37,6 +37,7 @@ public sealed class NowPlayingService : BackgroundService
     private readonly SessionWatcher _watcher;
     private readonly StateBuilder _builder;
     private readonly TmdbClient _tmdb;
+    private readonly FanartClient _fanart;
     private readonly ServerLogoStore _serverLogo;
     private readonly ILogger<NowPlayingService> _logger;
     private readonly object _gate = new();
@@ -51,12 +52,13 @@ public sealed class NowPlayingService : BackgroundService
     private DateTime _lastBuild = DateTime.MinValue;
     private volatile bool _dirty = true;
 
-    public NowPlayingService(SessionWatcher watcher, StateBuilder builder, TmdbClient tmdb, ServerLogoStore serverLogo, ILogger<NowPlayingService> logger)
+    public NowPlayingService(SessionWatcher watcher, StateBuilder builder, TmdbClient tmdb, FanartClient fanart, ServerLogoStore serverLogo, ILogger<NowPlayingService> logger)
     {
         _serverLogo = serverLogo;
         _watcher = watcher;
         _builder = builder;
         _tmdb = tmdb;
+        _fanart = fanart;
         _logger = logger;
     }
 
@@ -130,6 +132,7 @@ public sealed class NowPlayingService : BackgroundService
     {
         _watcher.Changed += OnChanged;
         _tmdb.RatingArrived += OnChanged;
+        _fanart.ArtworkArrived += OnChanged;
         _serverLogo.Changed += OnChanged;
         var plugin = Plugin.Instance;
         if (plugin is not null)
@@ -162,6 +165,7 @@ public sealed class NowPlayingService : BackgroundService
         {
             _watcher.Changed -= OnChanged;
             _tmdb.RatingArrived -= OnChanged;
+            _fanart.ArtworkArrived -= OnChanged;
             _serverLogo.Changed -= OnChanged;
             if (plugin is not null)
             {

@@ -24,11 +24,14 @@ namespace Jellyfin.Plugin.Marquee.Services;
 public sealed class StateBuilder
 {
     private const string TmdbKey = "Tmdb";
+    private const string TvdbKey = "Tvdb";
+    private const string ImdbKey = "Imdb";
 
     private readonly ILibraryManager _libraryManager;
     private readonly IImageProcessor _imageProcessor;
     private readonly IServerApplicationHost _host;
     private readonly TmdbClient _tmdb;
+    private readonly FanartClient _fanart;
     private readonly ServerLogoStore _serverLogo;
     private readonly IUserManager _userManager;
     private readonly ILogger<StateBuilder> _logger;
@@ -38,6 +41,7 @@ public sealed class StateBuilder
         IImageProcessor imageProcessor,
         IServerApplicationHost host,
         TmdbClient tmdb,
+        FanartClient fanart,
         ServerLogoStore serverLogo,
         IUserManager userManager,
         ILogger<StateBuilder> logger)
@@ -48,6 +52,7 @@ public sealed class StateBuilder
         _imageProcessor = imageProcessor;
         _host = host;
         _tmdb = tmdb;
+        _fanart = fanart;
         _logger = logger;
     }
 
@@ -103,6 +108,20 @@ public sealed class StateBuilder
 
         var (posterUrl, backdropUrl) = item is null ? (null, null) : ResolveImages(item, config, imageIds);
         var titleArt = item is null ? null : ResolveTitleArt(item, config, imageIds);
+
+        // fanart.tv, when on and it has something: otherwise (or until it answers) Jellyfin's own images stay.
+        if (item is not null && Fanart(item, episode, config) is { } fanart)
+        {
+            if (config.FanartPosters && FanartPoster(fanart, episode, config) is { } poster)
+            {
+                posterUrl = _fanart.ImageUrl(poster);
+            }
+
+            if (config.TitleStyle != TitleStyle.Text && config.FanartTitleArt && FanartTitleArt(fanart, episode is not null, config) is { } art)
+            {
+                titleArt = (_fanart.ImageUrl(art.Url), art.Type);
+            }
+        }
         var userName = config.HideUser ? null : NullIfEmpty(snapshot.UserName);
         var userImageUrl = userName is not null && config.WatcherStyle != WatcherStyle.Name ? UserImageUrl(session, imageIds) : null;
 
@@ -406,6 +425,63 @@ public sealed class StateBuilder
 
         return null;
     }
+
+    /// <summary>fanart.tv's images for the series (episodes, by TVDB id) or the movie (TMDB, then IMDb id), once fetched.</summary>
+    private FanartSet? Fanart(BaseItem item, Episode? episode, PluginConfiguration config)
+    {
+        if (!config.UseFanart || string.IsNullOrWhiteSpace(config.FanartApiKey) || !(config.FanartPosters || config.FanartTitleArt))
+        {
+            return null;
+        }
+
+        string? path = null;
+        if (episode is not null)
+        {
+            path = ProviderId(episode.Series, TvdbKey) is { } tvdb ? FanartClient.SeriesPath(tvdb) : null;
+        }
+        else if (item.GetBaseItemKind() == BaseItemKind.Movie)
+        {
+            path = (ProviderId(item, TmdbKey) ?? ProviderId(item, ImdbKey)) is { } id ? FanartClient.MoviePath(id) : null;
+        }
+
+        return path is not null && _fanart.TryGet(path, config.FanartApiKey, config.FanartClientKey, out var set) ? set : null;
+    }
+
+    private static string? FanartPoster(FanartSet set, Episode? episode, PluginConfiguration config)
+    {
+        var language = (config.FanartLanguage ?? string.Empty).Trim();
+        if (episode is null)
+        {
+            return set.Pick(["movieposter"], language);
+        }
+
+        var seasonPoster = episode.ParentIndexNumber is { } season ? set.Pick(["seasonposter"], language, season) : null;
+        return config.PreferSeasonPosters
+            ? seasonPoster ?? set.Pick(["tvposter"], language)
+            : set.Pick(["tvposter"], language) ?? seasonPoster;
+    }
+
+    private static (string Url, ImageType Type)? FanartTitleArt(FanartSet set, bool series, PluginConfiguration config)
+    {
+        var language = (config.FanartLanguage ?? string.Empty).Trim();
+        string[] logos = series ? ["hdtvlogo", "clearlogo"] : ["hdmovielogo", "movielogo"];
+        string[] arts = series ? ["hdclearart", "clearart"] : ["hdmovieclearart", "movieart"];
+        var order = config.TitleStyle == TitleStyle.ClearArt
+            ? new[] { (arts, ImageType.Art), (logos, ImageType.Logo) }
+            : new[] { (logos, ImageType.Logo), (arts, ImageType.Art) };
+        foreach (var (keys, type) in order)
+        {
+            if (set.Pick(keys, language) is { } url)
+            {
+                return (url, type);
+            }
+        }
+
+        return null;
+    }
+
+    private static string? ProviderId(BaseItem? item, string key) =>
+        item?.ProviderIds is { } ids && ids.TryGetValue(key, out var id) && !string.IsNullOrWhiteSpace(id) ? id.Trim() : null;
 
     private string? UserImageUrl(SessionInfo session, ISet<Guid> imageIds)
     {

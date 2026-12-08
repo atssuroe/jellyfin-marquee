@@ -91,6 +91,23 @@
                         <input id="EpisodeMinVotes" is="emby-input" type="number" min="0" max="10000" label="Use the series score when an episode has fewer TMDB votes than" />
                         <div class="fieldDescription">0: always the episode's own score. Needs a TMDB key.</div>
                     </div>
+                    <h3 class="sectionTitle">fanart.tv artwork</h3>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="UseFanart" type="checkbox" is="emby-checkbox" /><span>Use fanart.tv's high-resolution artwork when it has some</span></label>
+                        <div class="fieldDescription">Images are fetched on the fly, kept in the plugin's data folder, and fall back to Jellyfin's own images whenever fanart.tv has none (or has not answered yet).</div></div>
+                    <div class="inputContainer">
+                        <input id="FanartApiKey" is="emby-input" type="password" autocomplete="off" label="fanart.tv API key" />
+                        <div class="fieldDescription">A project API key from fanart.tv (free with an account). Empty: no lookups.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input id="FanartClientKey" is="emby-input" type="password" autocomplete="off" label="fanart.tv personal key (optional)" />
+                        <div class="fieldDescription">Your personal key gets newly added images sooner.</div>
+                    </div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="FanartPosters" type="checkbox" is="emby-checkbox" /><span>Posters from fanart.tv (season posters too, if preferred above)</span></label></div>
+                    <div class="checkboxContainer"><label class="emby-checkbox-label"><input id="FanartTitleArt" type="checkbox" is="emby-checkbox" /><span>Clear logos and clear art from fanart.tv</span></label></div>
+                    <div class="inputContainer">
+                        <input id="FanartLanguage" is="emby-input" type="text" maxlength="2" label="Preferred artwork language" />
+                        <div class="fieldDescription">Two letters, e.g. en, de, ja. English and text-free artwork come next.</div>
+                    </div>
                     <div class="selectContainer">
                         <select id="IntermissionContent" is="emby-select" label="Intermission shows">
                             <option value="Curtain">The curtain</option>
@@ -161,12 +178,12 @@
         (function () {
             var pluginId = '40eecfe2-f783-4e6d-bb0a-4d35a23eddfd';
             var page = document.querySelector('#MarqueeConfigPage');
-            var texts = ['DisplayKey', 'AllowedUsers', 'AllowedDevices', 'TmdbApiKey'];
+            var texts = ['DisplayKey', 'AllowedUsers', 'AllowedDevices', 'TmdbApiKey', 'FanartApiKey', 'FanartClientKey', 'FanartLanguage'];
             var numbers = ['IgnorePausedAfterMinutes', 'EpisodeMinVotes', 'BulbSpeedMs', 'DimAfterMinutes'];
             var checks = ['RequireDisplayKey', 'ShowMovies', 'ShowEpisodes', 'ShowVideos', 'ShowAllMediaTypes', 'HideUser', 'ShowYear',
                 'ShowProgress', 'PreferSeasonPosters', 'RuntimeShowsRemaining', 'LobbyInfoBoard', 'BulbsOff', 'BlurredBackdrop', 'SafeAreaInset'];
             var selects = ['ScoreSource', 'IntermissionContent', 'DefaultLayout', 'TitleStyle', 'WatcherStyle'];
-            checks.push('ShowServerLogo');
+            checks.push('ShowServerLogo', 'UseFanart', 'FanartPosters', 'FanartTitleArt');
             var colorFields = [
                 ['Background', 'Background (centre)', '#5A0F14'],
                 ['BackgroundEdge', 'Background (edges)', '#0E0A0A'],
