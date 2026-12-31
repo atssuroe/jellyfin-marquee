@@ -13,14 +13,25 @@ The design it implements is in [docs/design-bible.md](docs/design-bible.md).
 ## Requirements
 
 - Jellyfin **12.x** (the plugin is built for .NET 10 with `targetAbi` 12.0.0.0). It will not load on 10.x servers.
+- A display with a web browser. iPads stuck on iOS 12 work too, see [Old iPads on the wall](#old-ipads-on-the-wall).
 
 ## Install
 
-1. Build it (below) or download `marquee_1.0.0.0.zip` from the latest CI run.
-2. Copy `Jellyfin.Plugin.Marquee.dll` into a folder named `Marquee` inside Jellyfin's `plugins` directory
-   (for example `/var/lib/jellyfin/plugins/Marquee/` or `config/plugins/Marquee/` in Docker).
-3. Restart Jellyfin. Marquee appears under Dashboard → Plugins, with its settings page.
-4. Open `http://<your-server>:8096/Marquee/` on the display.
+1. In Jellyfin, open Dashboard → Plugins → Repositories (**Manage Repositories** in some versions) and add:
+
+   ```text
+   https://raw.githubusercontent.com/atssuroe/jellyfin-marquee/main/manifest.json
+   ```
+
+2. Install **Marquee** from the plugin catalogue and restart Jellyfin.
+3. Open `http://<your-server>:8096/Marquee/` on the display.
+
+Settings are under Dashboard → Plugins → Marquee. Updates come through the same repository; restart Jellyfin after each
+one. What changed in each version is in the [changelog](CHANGELOG.md).
+
+**By hand:** take the zip from the [latest release](https://github.com/atssuroe/jellyfin-marquee/releases/latest), copy
+`Jellyfin.Plugin.Marquee.dll` into a folder named `Marquee` inside Jellyfin's `plugins` directory (for example
+`/var/lib/jellyfin/plugins/Marquee/`, or `config/plugins/Marquee/` in Docker) and restart Jellyfin.
 
 There is no extra port and no extra container: the page, its CSS, JS and fonts are served from inside the plugin DLL on
 Jellyfin's own port, and follow Jellyfin's Base URL setting (`/jellyfin/Marquee/`).
@@ -37,21 +48,43 @@ Jellyfin's own port, and follow Jellyfin's Base URL setting (`/jellyfin/Marquee/
 | `?info=off` | Lobby mode without the info board (poster only) |
 | `?key=…` | The display key, when the server requires one |
 
-Example for a hallway TV outside the theater room:
-`http://jellyfin.local:8096/Marquee/?mode=lobby&device=Theater-Shield&rotate=90`
+The first option starts with `?`, any others with `&`. Examples:
+
+- Hallway TV outside the theater room: `http://jellyfin.local:8096/Marquee/?mode=lobby&device=Theater-Shield&rotate=90`
+- Old iPad on a server that requires the key: `http://jellyfin.local:8096/Marquee/?legacyipad&key=YOUR-KEY`
 
 ## Old iPads on the wall
 
-iPads that stopped at iOS 12 (first iPad Air, iPad mini 2 and 3) get a legacy mode automatically: same marquee, laid out
-for their browser and 4:3 screen. To set one up:
+| Portrait | Landscape |
+| --- | --- |
+| ![Legacy iPad mode, portrait](docs/ipad-portrait.jpg) | ![Legacy iPad mode, landscape](docs/ipad-landscape.jpg) |
 
-1. In Safari, open `http://your-server:8096/Marquee/` with any options you want (add `legacyipad` if it is not detected).
+iPads that stopped at iOS 12 (first iPad Air such as model A1474, iPad mini 2 and 3) cannot show the normal page
+correctly. Since 1.3.0 they get **legacy iPad mode**: the same marquee, laid out for their browser and 4:3 screen, with
+larger text. It turns on by itself on iPads with Safari older than 14.1; every other browser gets the normal page.
+
+**Set up each iPad**
+
+1. In Safari, open `http://<your-server>:8096/Marquee/` with any [address options](#address-options) you want.
 2. Share → **Add to Home Screen**, then open Marquee from its icon. It runs full screen, without Safari's bars.
+   The icon keeps the address it was made from: to change an option later, delete the icon and add it again.
 3. Settings → Display & Brightness → **Auto-Lock → Never**. iOS 12 gives web pages no way to keep the screen on.
 4. Optional: Settings → General → Accessibility → **Guided Access** locks the iPad to the marquee.
 
-Upload the server logo and profile pictures as PNG or JPEG: iOS 12 cannot show WebP and falls back to the names.
-If the bulbs stutter, turn them off with "Bulbs off" in the settings (this applies to every display).
+The layout follows the way the iPad is mounted: portrait gets the lobby board, landscape the side-by-side page.
+
+**Good to know**
+
+| If | Then |
+| --- | --- |
+| The old layout still shows, or the page looks broken | Add `?legacyipad` to the address |
+| You don't want the mode on an iPad that gets it | Add `?legacyipad=off` |
+| A name shows instead of the server logo or profile picture | The image is probably WebP, which iOS 12 cannot show: upload a PNG or JPEG |
+| The bulbs stutter | Turn on "Bulbs off" in the settings (it applies to every display) |
+| The iPad sits idle for long stretches | Set "Dim to 20%" in the settings (it applies to every display) |
+
+The safe-area inset setting is ignored in this mode, so it can stay on for your TVs. The mode was developed against a
+simulation of iOS 12's missing features, so please report anything that looks wrong on a real iPad.
 
 ## What it shows
 
@@ -95,13 +128,46 @@ stops**, so it never flickers between viewers.
 
 ## Settings (Dashboard → Plugins → Marquee)
 
-Title as text, clear logo or clear art; who is watching as name, profile picture or both; server logo upload (PNG,
-JPEG, GIF or WebP up to 4 MB, saved as soon as it is chosen) and whether it replaces the server name; a colour for each
-part of the marquee, with per-colour and all-colours reset. Also: display key, which users / devices / media types to show, ignoring long-paused sessions, hiding user names, year,
-progress bar, season posters, runtime vs. time left, score source and TMDB API key (v3 key or v4 read token), series
-score for episodes with few votes, fanart.tv artwork (API key, optional personal key, posters and/or clear logos/art,
-language), Intermission content, default layout, lobby info board, bulb speed, bulbs off,
-blurred backdrop, safe-area inset and dimming. Saving the settings makes every open display reload itself.
+Saving the settings makes every open display reload itself. They apply to all displays; use the
+[address options](#address-options) for one display only.
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| **Access** | | |
+| Require the display key | Off | Turn on if Jellyfin is reachable from the internet, then add `?key=…` to each display's address; "Make a new key" generates one |
+| **What to show** | | |
+| Only these users / devices or clients | Everyone / all | Comma separated |
+| Ignore sessions paused for longer than | 0 (never) | Minutes |
+| Movies, TV episodes, other videos | On | |
+| Show all media types | Off | Adds music, live TV and books |
+| **Content** | | |
+| Show or movie name | Title text | Or clear logo, or clear art; each falls back to the other, then to text |
+| Who is watching | User name | Or profile picture, or both |
+| Hide who is watching | Off | |
+| Year after movie titles | On | |
+| Progress bar | Off | |
+| Prefer season posters | Off | |
+| Runtime shows time left | Off | |
+| Score source | Jellyfin rating, then TMDB | Or TMDB first, or Jellyfin only |
+| TMDB API key | Empty | v3 key or v4 read access token; without one there are no TMDB lookups |
+| Use the series score below N votes | 0 (off) | Needs a TMDB key |
+| Intermission shows | The curtain | Or "Coming Soon": recently added titles |
+| **fanart.tv artwork** | | |
+| Use fanart.tv | Off | Needs a fanart.tv API key; the personal key is optional and gets new images sooner |
+| Posters / clear logos and clear art | On / on | For logos and art, also set "Show or movie name" to clear logo or clear art |
+| Preferred artwork language | `en` | Two letters |
+| **Server logo** | | |
+| Logo upload | None | PNG, JPEG, GIF or WebP up to 4 MB, saved as soon as it is chosen; PNG or JPEG for old iPads |
+| Show the logo instead of the server name | On | |
+| **Colors** | Design colours | One per part of the marquee, each with a reset, plus a reset for all |
+| **Display** | | |
+| Default layout | Auto | Portrait screens get Lobby mode |
+| Lobby info board | On | Off: poster only |
+| Bulb speed | 120 ms | 60 to 300 |
+| Bulbs off | Off | |
+| Blurred backdrop | On | |
+| Safe-area inset (5%) | On | For TVs that overscan; turn it off for modern tablets and monitors |
+| Dim to 20% after N minutes of Intermission | 0 (never) | |
 
 ## Endpoints (all under `/Marquee/`, anonymous, read-only)
 
