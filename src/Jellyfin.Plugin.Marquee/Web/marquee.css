@@ -53,6 +53,7 @@
 
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--velvet-black); }
 body { color: var(--ivory); font-family: "Oswald", "Arial Narrow", sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.legacy-ipad body { -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 body.hide-cursor, body.hide-cursor * { cursor: none !important; }
 
 /* ---------- Stage ---------- */
@@ -62,11 +63,11 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
   position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0;
   background: radial-gradient(ellipse 75% 70% at 50% 45%, var(--velvet-red) 0%, var(--bg-mid) 48%, var(--velvet-black) 88%);
 }
-.velvet { position: absolute; inset: 0; pointer-events: none; opacity: 0.06; background-image: var(--noise, none); background-size: 256px 256px; }
-.backdrop { position: absolute; inset: 0; pointer-events: none; }
-.backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
+.velvet { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; opacity: 0.06; background-image: var(--noise, none); background-size: 256px 256px; }
+.backdrop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+.backdrop img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
 .backdrop img.on { opacity: 0.25; }
-.drift { position: absolute; inset: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform 4s ease-in-out; }
+.drift { position: absolute; top: 0; right: 0; bottom: 0; left: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform 4s ease-in-out; }
 
 /* ---------- Header plate ---------- */
 
@@ -99,12 +100,12 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
   box-shadow: inset 1px 1px 0 rgba(255, 250, 220, 0.6), inset -1px -1px 0 rgba(40, 20, 0, 0.5), 0 calc(14 * var(--u)) calc(48 * var(--u)) rgba(0, 0, 0, 0.65);
 }
 .rail {
-  position: absolute; inset: var(--t1);
+  position: absolute; top: var(--t1); right: var(--t1); bottom: var(--t1); left: var(--t1);
   background: radial-gradient(ellipse at 50% 50%, var(--rail-hi) 0%, var(--rail-lo) 100%);
   box-shadow: inset 0 0 calc(12 * var(--u)) rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(60, 35, 5, 0.9);
 }
 .frame-inner {
-  position: absolute; inset: calc(var(--t1) + var(--rail)); box-sizing: border-box; overflow: hidden;
+  position: absolute; top: calc(var(--t1) + var(--rail)); right: calc(var(--t1) + var(--rail)); bottom: calc(var(--t1) + var(--rail)); left: calc(var(--t1) + var(--rail)); box-sizing: border-box; overflow: hidden;
   border: var(--t2) solid var(--gold-lo);
   box-shadow: 0 0 0 1px rgba(246, 226, 122, 0.55), inset 0 0 calc(24 * var(--u)) rgba(0, 0, 0, 0.6);
   background: radial-gradient(ellipse 80% 70% at 50% 45%, var(--inner-hi) 0%, var(--inner-mid) 60%, var(--velvet-black) 100%);
@@ -121,7 +122,7 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
    The chase is one CSS animation: every third bulb lit, stepping one bulb per --step, clockwise. Each bulb's
    phase comes from --k (clockwise) or --r (reverse), set by marquee.js. */
 
-.bulbs { position: absolute; inset: 0; }
+.bulbs { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .bulb {
   position: absolute; width: var(--bulb); height: var(--bulb); margin: calc(var(--bulb) / -2) 0 0 calc(var(--bulb) / -2);
   border-radius: 50%;
@@ -129,7 +130,7 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
   box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.28), 0 0 0 calc(2 * var(--u)) rgba(0, 0, 0, 0.35);
 }
 .bulb::after {
-  content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: 0;
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; opacity: 0;
   background: radial-gradient(circle at 40% 35%, #fffdf3 0%, var(--bulb-on) 32%, var(--bulb-glow) 100%);
   box-shadow: 0 0 calc(12 * var(--u)) calc(3 * var(--u)) var(--bulb-glow-a);
 }
@@ -154,21 +155,21 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
 
 .poster-window { position: absolute; left: 0; top: 0; overflow: hidden; background: #140b0b; box-shadow: 0 0 0 calc(2 * var(--u)) var(--gold-lo), 0 calc(6 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.6); }
 .landscape .poster-window { width: 100%; height: 100%; box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--gold-lo); }
-.poster-window::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+.poster-window::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 3;
   background: radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, 0.38) 100%);
   box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--gold-lo); }
-.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 700ms ease, filter 300ms ease; z-index: 2; }
+.poster { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 700ms ease, filter 300ms ease; z-index: 2; }
 .poster.on { opacity: 1; }
 .s-paused .poster { filter: brightness(0.85); }
 .fading .poster, .fading .info, .fading .backdrop img { opacity: 0 !important; transition: opacity 600ms ease 700ms; }
 
-.placeholder, .curtain, .coming-soon-tag { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms ease; }
+.placeholder, .curtain, .coming-soon-tag { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; transition: opacity 700ms ease; }
 .v-placeholder .placeholder, .v-curtain .curtain { opacity: 1; }
 .v-coming .coming-soon-tag { opacity: 1; }
 
 .placeholder { display: flex; align-items: center; justify-content: center; z-index: 1;
   background: radial-gradient(ellipse at 50% 40%, var(--ph-1) 0%, var(--ph-2) 70%, var(--ph-3) 100%); }
-.ph-card { width: 72%; aspect-ratio: 2 / 3; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%;
+.ph-card { width: 72%; height: 72%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%;
   border: calc(6 * var(--u)) double var(--gold-mid); outline: calc(2 * var(--u)) solid var(--gold-lo); outline-offset: calc(8 * var(--u));
   color: var(--gold-mid); text-shadow: 0 -1px 0 var(--gold-hi), 0 2px 0 var(--gold-lo); text-align: center; }
 .ph-small { font-family: "Oswald", sans-serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.4em; font-size: calc(30 * var(--u)); color: var(--ivory); text-shadow: none; }
@@ -188,7 +189,7 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
   border-bottom: calc(10 * var(--u)) solid var(--gold-mid);
   box-shadow: 0 calc(3 * var(--u)) 0 var(--gold-lo), 0 calc(14 * var(--u)) calc(20 * var(--u)) rgba(0, 0, 0, 0.6); }
 
-.coming-soon-tag { inset: auto 0 6% 0; z-index: 4; text-align: center; font-family: "Oswald", sans-serif; font-weight: 500; text-transform: uppercase;
+.coming-soon-tag { top: auto; right: 0; bottom: 6%; left: 0; z-index: 4; text-align: center; font-family: "Oswald", sans-serif; font-weight: 500; text-transform: uppercase;
   font-size: calc(30 * var(--u)); letter-spacing: 0.3em; padding: calc(10 * var(--u)) 0; color: var(--gold-hi);
   background: linear-gradient(90deg, rgba(var(--plate-rgb), 0) 0%, rgba(var(--plate-rgb), 0.95) 18%, rgba(var(--plate-rgb), 0.95) 82%, rgba(var(--plate-rgb), 0) 100%);
   border-top: 1px solid var(--gold-mid); border-bottom: 1px solid var(--gold-mid); }
@@ -251,9 +252,9 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
   grid-template-rows: minmax(0, 1fr) max-content; column-gap: calc(20 * var(--u)); row-gap: calc(8 * var(--u));
   align-items: center; text-align: left; padding: calc(10 * var(--u)) calc(16 * var(--u)); }
 .art-board .info-main { display: contents; }
-.lobby .art-board .title { grid-column: 2; grid-row: 1; justify-self: stretch; width: auto; height: auto; min-height: 0; align-self: stretch; overflow: visible; }
+.lobby .art-board .title { grid-column: 2; grid-row: 1; justify-self: stretch; width: auto; height: auto; min-height: 0; align-self: stretch; overflow: visible; position: relative; }
 .lobby .art-board.no-ep .title { grid-row: 1 / 3; }
-.lobby .art-board .title-art { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; object-position: center; }
+.lobby .art-board .title-art { position: absolute; left: 0; top: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; object-position: center; }
 .lobby .art-board .footer { display: flex; grid-column: 1; grid-row: 1 / 3; margin: 0; align-self: end; justify-self: start; width: 100%;
   font-size: calc(26 * var(--u)); }
 .lobby .art-board .footer .who { display: block; width: 100%; }
@@ -264,7 +265,7 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
 .lobby .art-board .board-user .avatar { display: block; width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .lobby .art-board .title:not(.has-art) { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; column-gap: 0.3em;
   text-align: center; white-space: normal; overflow: hidden; text-overflow: clip; line-height: 1.08; font-size: calc(64 * var(--u)); }
-.lobby .art-board .footer .server-logo { display: block; width: 100%; height: auto; max-width: none; max-height: none; aspect-ratio: 1 / 1;
+.lobby .art-board .footer .server-logo { display: block; width: var(--side); height: var(--side); max-width: none; max-height: none;
   object-fit: contain; object-position: left bottom; }
 .lobby .art-board .l-epname { grid-column: 2; grid-row: 2; margin: 0; justify-content: center; gap: calc(10 * var(--u)); }
 .lobby .art-board .l-epname .chip:not(.name) { flex: none; }
@@ -292,6 +293,19 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
 .compact .chips { flex-wrap: wrap; }
 .no-info .info { display: none; }
 
+/* Safari before 14.1 (iPads stopped at iOS 12) lacks gap in flexbox. There marquee.js adds no-flex-gap, and margins do it. */
+.no-flex-gap .ph-card > * + * { margin-top: 4%; }
+.no-flex-gap .pip i { margin-right: 0.5em; }
+.no-flex-gap .who > * + *, .no-flex-gap .chip-person > * + *, .no-flex-gap .footer > * + *,
+.no-flex-gap .l-epname > * + * { margin-left: calc(10 * var(--u)); }
+.no-flex-gap .art-board .board-user { margin-left: 0; }
+.no-flex-gap .chips > * { margin: 0 calc(14 * var(--u)) calc(14 * var(--u)) 0; }
+.no-flex-gap .chips { margin-bottom: calc(-14 * var(--u)); }
+.no-flex-gap.lobby .chips > * { margin: 0 calc(7 * var(--u)); }
+.no-flex-gap.lobby .chips { margin-bottom: 0; }
+.no-flex-gap.compact .chips > * { margin-bottom: calc(14 * var(--u)); }
+.no-flex-gap.lobby .art-board .chips > * { margin: 0; }
+
 /* Entry and swap motion. */
 @keyframes rise { from { opacity: 0; transform: translateY(calc(12 * var(--u))); } to { opacity: 1; transform: none; } }
 .info.rise > *, .info.rise .info-main > * { animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 80ms + 200ms); }
@@ -305,7 +319,7 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
   background: rgba(14, 10, 10, 0.8); border: 1px solid var(--gold-lo); border-radius: 999px; opacity: 0; transition: opacity 400ms ease; z-index: 20; pointer-events: none; }
 .pip i { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--score-amber); }
 .reconnecting .pip { opacity: 1; }
-.dim { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 4s ease; pointer-events: none; z-index: 30; }
+.dim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; transition: opacity 4s ease; pointer-events: none; z-index: 30; }
 .dimmed .dim { opacity: 0.8; }
 
 /* ---------- Reduced motion ---------- */

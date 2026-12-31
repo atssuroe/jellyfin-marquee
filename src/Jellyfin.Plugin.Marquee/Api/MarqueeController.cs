@@ -75,7 +75,7 @@ public sealed class MarqueeController : ControllerBase
                 StatusCode = StatusCodes.Status401Unauthorized,
                 ContentType = "text/html; charset=utf-8",
                 Content = "<!DOCTYPE html><html lang=\"en\"><meta charset=\"utf-8\"><title>Marquee</title>"
-                    + "<body style=\"background:#0E0A0A;color:#F4EAD5;font:24px sans-serif;display:grid;place-items:center;height:100vh;margin:0\">"
+                    + "<body style=\"background:#0E0A0A;color:#F4EAD5;font:24px sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0\">"
                     + "<p>This display needs its key: add <code>?key=…</code> from Marquee's settings to the address.</p></body></html>",
             };
         }
@@ -95,6 +95,10 @@ public sealed class MarqueeController : ControllerBase
     /// <summary>The page's script.</summary>
     [HttpGet("marquee.js")]
     public IActionResult Script() => Asset("marquee.js", "text/javascript; charset=utf-8");
+
+    /// <summary>The Home Screen icon.</summary>
+    [HttpGet("icon.png")]
+    public IActionResult Icon() => Asset("icon.png", "image/png");
 
     /// <summary>The bundled fonts (SIL OFL), so the display works on a LAN with no internet.</summary>
     [HttpGet("fonts/{name}")]

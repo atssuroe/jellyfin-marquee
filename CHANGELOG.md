@@ -2,6 +2,21 @@
 
 Release notes for each published version, newest first. (1.1.2.0 was never released; its changes shipped in 1.1.3.0.)
 
+## 1.3.0.0
+
+#### New
+- **Legacy iPad mode,** for iPads whose Safari is too old for the normal page, such as the first iPad Air (A1474, iOS 12). It repairs the broken layout there, enlarges the text for the 4:3 screen, uses the whole screen and stops the page being dragged about.
+  - **Automatic:** turns on by itself on those iPads. Every other browser gets the normal page.
+  - **By address:** `?legacyipad` turns it on anywhere, `?legacyipad=off` turns it off.
+- **Add to Home Screen** on an iPad or iPhone opens the marquee full screen, without Safari's bars, with its own icon.
+
+#### Changed
+- The daily 4 am reload now waits until Jellyfin answers, so a wall display is not left on an error page.
+
+#### Known limits
+- Checked in a simulation of iOS 12's missing features, not on a real iPad.
+- iOS 12 cannot show WebP. A WebP server logo or profile picture is replaced by the name: upload PNG or JPEG.
+
 ## 1.2.2.0
 
 #### Changed

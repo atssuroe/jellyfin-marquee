@@ -137,6 +137,7 @@ public class ServiceTests
             "Jellyfin.Plugin.Marquee.Configuration.configPage.html",
             "Jellyfin.Plugin.Marquee.Web.index.html",
             "Jellyfin.Plugin.Marquee.Web.marquee.css",
+            "Jellyfin.Plugin.Marquee.Web.icon.png",
             "Jellyfin.Plugin.Marquee.Web.marquee.js",
             "Jellyfin.Plugin.Marquee.Web.fonts.limelight-400.woff2",
             "Jellyfin.Plugin.Marquee.Web.fonts.playfair-700.woff2",

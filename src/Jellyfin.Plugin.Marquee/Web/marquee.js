@@ -52,7 +52,7 @@
 
   // ---------------------------------------------------------------- state
 
-  var geo = { mode: 'landscape', compact: false, u: 1 };
+  var geo = { mode: 'landscape', compact: false, u: 1, iu: 1 };
   var current = null;          // the last state from the server that is on screen
   var visualState = 'connecting';
   var headerIdx = 0;
@@ -65,6 +65,18 @@
   var connectedAt = 0;
   var stopTimer = null, flashTimer = null, swapTimer = null, riseTimer = null, comingTimer = null, dimTimer = null;
   var comingList = null, comingIdx = 0;
+
+  // Legacy iPad mode: iPads whose Safari is too old for flexbox gap (before 14.1, such as an iPad Air on iOS 12), or
+  // ?legacyipad in the address (?legacyipad=off turns it off). Every other browser gets the normal page.
+  var flexGap = hasFlexGap();
+  if (!flexGap) { stage.classList.add('no-flex-gap'); }
+  var legacyIpad = params.legacyipad != null ? !/^(off|0|false|no)$/i.test(params.legacyipad)
+    : /iPad/.test(navigator.userAgent) && !flexGap;
+  if (legacyIpad) { document.documentElement.classList.add('legacy-ipad'); }
+  // A tablet has no overscan, so no safe-area inset. As a Home Screen app the status bar lies over the page.
+  var homeScreenApp = navigator.standalone === true;
+  var safeInset = !!cfg.safeAreaInset && !legacyIpad;
+  var STATUS_BAR = legacyIpad && homeScreenApp && !rotate ? 20 : 0;
 
   applyColors(cfg.colors || {});
   stage.style.setProperty('--step', clamp(+cfg.bulbSpeedMs || 120, 60, 300) + 'ms');
@@ -204,6 +216,7 @@
   function layout() {
     var vw = window.innerWidth, vh = window.innerHeight;
     var W = rotate ? vh : vw, H = rotate ? vw : vh;
+    var top = STATUS_BAR;
     stage.style.width = W + 'px';
     stage.style.height = H + 'px';
     stage.style.transform = rotate === 90 ? 'translate(' + vw + 'px,0) rotate(90deg)'
@@ -218,9 +231,18 @@
     stage.classList.toggle('compact', geo.compact);
     stage.classList.toggle('no-info', mode === 'lobby' && !showLobbyInfo);
 
+    drift.style.top = px(top);
+    H -= top;
     if (mode === 'lobby') { layoutLobby(W, H); } else { layoutLandscape(W, H); }
     fitHeader();
     fitTitle();
+  }
+
+  // The info text's own scale. In legacy iPad mode it grows into the spare space of the 4:3 screen, where the 16:9
+  // scale is too small to read from across a room; everywhere else it is the page scale.
+  function setInfoScale(iu) {
+    geo.iu = iu;
+    info.style.setProperty('--u', iu + 'px');
   }
 
   function setFrameVars(u, t1, railW, t2, bulb) {
@@ -237,10 +259,11 @@
     var u = Math.min(W / 1920, H / 1080);
     var t1 = 18 * u, railW = 44 * u, t2 = 4 * u, F = t1 + railW + t2;
     setFrameVars(u, t1, railW, t2, 22 * u);
+    setInfoScale(legacyIpad ? clamp(H / 1080, u, 1.3 * u) : u);
 
     var short = Math.min(W, H);
-    var mx = cfg.safeAreaInset ? W * 0.05 : short * 0.04;
-    var my = cfg.safeAreaInset ? H * 0.05 : short * 0.04;
+    var mx = safeInset ? W * 0.05 : short * 0.04;
+    var my = safeInset ? H * 0.05 : short * 0.04;
     var cw = W - 2 * mx, ch = H - 2 * my;
     var plateH = 132 * u, gap = 28 * u, infoGap = 64 * u;
 
@@ -273,7 +296,7 @@
 
   // Lobby: the bulb frame on the screen edge; header, poster and info board stacked inside it.
   function layoutLobby(W, H) {
-    var inset = cfg.safeAreaInset ? 0.05 : 0;
+    var inset = safeInset ? 0.05 : 0;
     var cx = W * inset, cy = H * inset, cw = W - 2 * cx, ch = H - 2 * cy;
     var u = Math.min(cw / 1080, ch / 1920);
     var t1 = 24 * u, railW = 56 * u, t2 = 8 * u, F = t1 + railW + t2;
@@ -281,7 +304,9 @@
 
     var innerW = cw - 2 * F, innerH = ch - 2 * F;
     var plateH = geo.compact ? Math.max(90 * u, 64) : 140 * u;
-    var infoH = showLobbyInfo ? (geo.compact ? Math.max(240 * u, 120) : 240 * u) : 0;
+    // 904: the design board's width (1080 less the frame).
+    setInfoScale(legacyIpad && !geo.compact ? clamp(innerW / 904, u, 1.35 * u) : u);
+    var infoH = showLobbyInfo ? (geo.compact ? Math.max(240 * u, 120) : 240 * geo.iu) : 0;
     var availH = innerH - plateH - infoH;
     var pw = innerW, ph = pw * 1.5;
     if (ph > availH) { ph = availH; pw = ph / 1.5; }
@@ -355,7 +380,7 @@
       // A text title in the board wraps onto as many lines as fit, at the largest size that fits.
       if (!el.title.classList.contains('has-art') && el.title.clientHeight) {
         for (var i = 0; i < BOARD_TITLE_SIZES.length; i++) {
-          el.title.style.fontSize = BOARD_TITLE_SIZES[i] * geo.u + 'px';
+          el.title.style.fontSize = BOARD_TITLE_SIZES[i] * geo.iu + 'px';
           if (el.title.scrollHeight <= el.title.clientHeight + 1 && el.title.scrollWidth <= el.title.clientWidth + 1) { break; }
         }
       }
@@ -376,8 +401,8 @@
     if (art.hidden || !info.clientHeight || info.classList.contains('art-board')) { return; }
     var preferred = art.getBoundingClientRect().height;
     var others = info.scrollHeight - preferred;
-    var room = info.clientHeight - others - 8 * geo.u;
-    if (room < preferred) { art.style.maxHeight = Math.max(48 * geo.u, room) + 'px'; }
+    var room = info.clientHeight - others - 8 * geo.iu;
+    if (room < preferred) { art.style.maxHeight = Math.max(48 * geo.iu, room) + 'px'; }
   }
 
   var failedArt = {};
@@ -589,7 +614,7 @@
       el.title.classList.remove('has-art');
       return;
     }
-    var h = clamp(Math.ceil(240 * geo.u * (window.devicePixelRatio || 1) / 60) * 60, 120, 1080);
+    var h = clamp(Math.ceil(240 * geo.iu * (window.devicePixelRatio || 1) / 60) * 60, 120, 1080);
     var src = withParams(m.titleArt, { h: h, key: params.key });
     if (art.getAttribute('src') === src) { return; }
     art.alt = m.title;
@@ -632,11 +657,11 @@
       var pic = img('avatar', person.image, person.name);
       pic.onerror = function () {
         if (pic.parentNode) { pic.parentNode.removeChild(pic); }
-        if (!named) { span.appendChild(document.createTextNode(person.name)); }
+        if (!named) { span.appendChild(textSpan(person.name)); }
       };
       span.appendChild(pic);
     }
-    if (named) { span.appendChild(document.createTextNode(person.name)); }
+    if (named) { span.appendChild(textSpan(person.name)); }
     return span;
   }
 
@@ -649,11 +674,11 @@
       var logo = img('server-logo', place.logo, place.name || 'Server logo');
       logo.onerror = function () {
         if (logo.parentNode) { logo.parentNode.removeChild(logo); }
-        span.appendChild(document.createTextNode(place.name));
+        span.appendChild(textSpan(place.name));
       };
       span.appendChild(logo);
     } else {
-      span.appendChild(document.createTextNode(place.name));
+      span.appendChild(textSpan(place.name));
     }
     return span;
   }
@@ -686,7 +711,7 @@
       var over = text.scrollWidth - room;
       if (over > 1) {
         box.style.setProperty('--pan', -Math.ceil(over) + 'px');
-        box.style.setProperty('--pan-time', Math.max(6, over / (40 * geo.u) + 4).toFixed(1) + 's');
+        box.style.setProperty('--pan-time', Math.max(6, over / (40 * geo.iu) + 4).toFixed(1) + 's');
         box.classList.add('pan');
       }
     }
@@ -945,7 +970,7 @@
     document.removeEventListener('touchend', firstTap);
     var root = document.documentElement;
     var req = root.requestFullscreen || root.webkitRequestFullscreen;
-    if (req && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+    if (req && !homeScreenApp && !(document.fullscreenElement || document.webkitFullscreenElement)) {
       try { var p = req.call(root); if (p && p['catch']) { p['catch'](function () {}); } } catch (e) { /* ignore */ }
     }
     requestWake();
@@ -968,7 +993,11 @@
     var now = new Date();
     var next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 4, 0, 0, 0);
     if (next <= now) { next.setDate(next.getDate() + 1); }
-    setTimeout(function () { location.reload(); }, next - now);
+    // Only when Jellyfin answers: a wall tablet that reloads into an error page has no way back.
+    function reloadWhenUp() {
+      getJSON('api/health', function () { location.reload(); }, function () { setTimeout(reloadWhenUp, 300000); });
+    }
+    setTimeout(reloadWhenUp, next - now);
   })();
 
   // Dim to 20% after N minutes of Intermission.
@@ -1016,8 +1045,26 @@
 
   // ---------------------------------------------------------------- start
 
+  function hasFlexGap() {
+    var box = document.createElement('div');
+    box.style.cssText = 'position:absolute;visibility:hidden;display:flex;flex-direction:column;row-gap:1px';
+    box.appendChild(document.createElement('div'));
+    box.appendChild(document.createElement('div'));
+    document.body.appendChild(box);
+    var ok = box.scrollHeight === 1;
+    document.body.removeChild(box);
+    return ok;
+  }
+  // iOS drags and bounces even a page that does not scroll.
+  if (legacyIpad) {
+    document.addEventListener('touchmove', function (e) { if (e.cancelable) { e.preventDefault(); } }, { passive: false });
+  }
+
   var resizeTimer = null;
-  window.addEventListener('resize', function () {
+  // Older iOS reports the new size a moment after turning.
+  window.addEventListener('orientationchange', function () { setTimeout(onResize, 500); });
+  window.addEventListener('resize', onResize);
+  function onResize() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       var before = geo.mode;
@@ -1025,7 +1072,7 @@
       if (current) { renderInfo(current, 'none'); }
       if (before !== geo.mode && current) { var s = current; current = null; apply(s); }
     }, 150);
-  });
+  }
 
   velvetNoise();
   layout();

@@ -33,11 +33,25 @@ Jellyfin's own port, and follow Jellyfin's Base URL setting (`/jellyfin/Marquee/
 | `?rotate=90` / `?rotate=270` | Rotate the page in CSS for a TV mounted in portrait that only outputs landscape |
 | `?user=alex` | Only show what this user is watching |
 | `?device=Theater-Shield` | Only show this device or client (matches device name, client name or device id) |
+| `?legacyipad` / `?legacyipad=off` | Force legacy iPad mode on or off (default: on for iPads with Safari older than 14.1) |
 | `?info=off` | Lobby mode without the info board (poster only) |
 | `?key=…` | The display key, when the server requires one |
 
 Example for a hallway TV outside the theater room:
 `http://jellyfin.local:8096/Marquee/?mode=lobby&device=Theater-Shield&rotate=90`
+
+## Old iPads on the wall
+
+iPads that stopped at iOS 12 (first iPad Air, iPad mini 2 and 3) get a legacy mode automatically: same marquee, laid out
+for their browser and 4:3 screen. To set one up:
+
+1. In Safari, open `http://your-server:8096/Marquee/` with any options you want (add `legacyipad` if it is not detected).
+2. Share → **Add to Home Screen**, then open Marquee from its icon. It runs full screen, without Safari's bars.
+3. Settings → Display & Brightness → **Auto-Lock → Never**. iOS 12 gives web pages no way to keep the screen on.
+4. Optional: Settings → General → Accessibility → **Guided Access** locks the iPad to the marquee.
+
+Upload the server logo and profile pictures as PNG or JPEG: iOS 12 cannot show WebP and falls back to the names.
+If the bulbs stutter, turn them off with "Bulbs off" in the settings (this applies to every display).
 
 ## What it shows
 
